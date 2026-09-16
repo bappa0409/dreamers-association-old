@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendFcmPushJob;
 use App\Models\NotificationCampaign;
 use App\Models\User;
 use App\Notifications\AssociationNotification;
@@ -44,6 +45,17 @@ class NotificationService
 
                     foreach($users as $user){
                         $this->forgetUserCache($user->id);
+
+                        SendFcmPushJob::dispatch(
+                            $user->id,
+                            $campaign->title,
+                            $campaign->message,
+                            [
+                                'type'=>$campaign->type,
+                                'action_url'=>(string)($campaign->action_url??''),
+                                'campaign_id'=>(string)$campaign->id,
+                            ]
+                        );
                     }
 
                     $recipientCount+=$users->count();
@@ -112,6 +124,17 @@ class NotificationService
 
                     foreach($users as $user){
                         $this->forgetUserCache($user->id);
+
+                        SendFcmPushJob::dispatch(
+                            $user->id,
+                            $campaign->title,
+                            $campaign->message,
+                            [
+                                'type'=>$campaign->type,
+                                'action_url'=>(string)($campaign->action_url??''),
+                                'campaign_id'=>(string)$campaign->id,
+                            ]
+                        );
                     }
 
                     $recipientCount+=$users->count();

@@ -291,7 +291,7 @@ class NoticeController extends Controller
         ];
 
         $campaign=$this->notificationService->send([
-            'title'=>$notice->title,
+            'title'=>"নোটিশ: {$notice->title}",
             'message'=>$this->notificationMessage($notice),
             'type'=>$this->notificationType($notice),
             'action_url'=>"/member/notices#notice-{$notice->id}",

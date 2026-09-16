@@ -272,9 +272,15 @@
                 <div id="formError" class="hidden rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"></div>
             </div>
 
-            <div class="flex shrink-0 justify-end gap-2 border-t border-slate-200 bg-white px-5 py-4">
-                <button type="button" onclick="closeNoticeModal()" class="cursor-pointer rounded-md border border-slate-300 px-4 py-2 text-xs 2xl:text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</button>
-                <button id="saveButton" type="submit" class="cursor-pointer rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">Save Notice</button>
+            <div class="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-5 py-4 sm:flex-row sm:justify-end">
+                <button type="button" onclick="closeNoticeModal()" class="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-xs 2xl:text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                    <i class="bi bi-x-lg"></i> Close
+                </button>
+
+                <button id="saveButton" type="submit" class="cursor-pointer rounded-md bg-indigo-600 px-4 py-2 text-xs 2xl:text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Save Notice</span>
+                </button>
             </div>
         </form>
     </div>
@@ -282,6 +288,13 @@
 
 <style>
 .form-label{display:block;margin-bottom:.4rem;font-size:.8rem;font-weight:600;color:rgb(51 65 85)}
+
+/* Field errors for checkbox toggles (e.g. Notify Members) get injected right
+   after the <input>, which sits inside a flex row before the label text.
+   Force that error onto its own line below the row instead of squeezing it
+   between the checkbox and the text. */
+label:has(> input[type="checkbox"]){flex-wrap:wrap}
+label > input[type="checkbox"] + [data-field-error]{flex:0 0 100%;margin-left:1.75rem}
 </style>
 @endsection
 
@@ -416,7 +429,7 @@ function renderNotices(){
             </td>
 
             <td class="min-w-0 overflow-hidden px-3 py-4">
-                <p class="truncate text-sm font-medium text-slate-600" title="${AdminUI.escapeHtml(item.creator?.name??'System')}">
+                <p class="truncate text-xs 2xl:text-sm font-medium text-slate-600" title="${AdminUI.escapeHtml(item.creator?.name??'System')}">
                     ${AdminUI.escapeHtml(item.creator?.name??'System')}
                 </p>
                 ${item.publish_at?`
@@ -490,7 +503,7 @@ window.openNoticeModal=function(notice=null){
     AdminUI.clearError('formError');
 
     document.getElementById('modalTitle').innerText=notice?'Edit Notice':'Add Notice';
-    el.saveButton.innerText=notice?'Update Notice':'Save Notice';
+    el.saveButton.querySelector('span').innerText=notice?'Update Notice':'Save Notice';
     el.type.value='notice';
     el.priority.value='normal';
     el.attachment.value='';

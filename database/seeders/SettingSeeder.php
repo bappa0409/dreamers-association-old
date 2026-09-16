@@ -504,15 +504,6 @@ class SettingSeeder extends Seeder
                 'is_public'=>false,
             ],
             [
-                'key'=>'project_code_prefix',
-                'value'=>'PROJ',
-                'type'=>'string',
-                'options'=>null,
-                'group'=>'general',
-                'description'=>'Project code prefix',
-                'is_public'=>false,
-            ],
-            [
                 'key'=>'charge_code_prefix',
                 'value'=>'CHG',
                 'type'=>'string',

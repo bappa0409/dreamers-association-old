@@ -343,4 +343,9 @@ class User extends Authenticatable
     {
         return "rbac:user:{$this->id}:permissions";
     }
+
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
 }

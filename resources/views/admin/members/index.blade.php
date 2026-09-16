@@ -490,10 +490,10 @@
                     </div>
                 </div>
 
-                <div class="rounded-md border border-indigo-200 bg-indigo-50/50 p-4">
+                <div class="rounded-md border border-indigo-200 bg-indigo-50/50 px-5 py-2">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-sm text-indigo-700">Active Share Value</p>
+                            <p class="text-xs 2xl:text-sm text-indigo-700">Active Share Value</p>
                             <p id="shareValue" class="text-xl font-bold text-indigo-600">{{ setting('currency_symbol','৳') }}0.00</p>
                         </div>
 
@@ -518,7 +518,7 @@
                             </div>
                         </div>
 
-                        <button type="button" onclick="toggleSharePurchaseForm()" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        <button type="button" onclick="toggleSharePurchaseForm()" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-xs 2xl:text-sm font-semibold text-white transition hover:bg-indigo-700">
                             <i class="bi bi-plus-lg"></i>
                             Add Share
                         </button>
@@ -2002,7 +2002,7 @@ function renderShareHistory(){
                         </span>
                     </td>
 
-                    <td class="px-4 py-3 text-right text-sm font-semibold text-slate-700">
+                    <td class="px-4 py-3 text-right text-xs 2xl:text-sm font-semibold text-slate-700">
                         ${money(
                             share.purchase_amount
                         )}
@@ -2025,7 +2025,7 @@ function renderShareHistory(){
                     </td>
 
                     <td class="px-4 py-3">
-                        <p class="text-sm font-medium text-slate-600">
+                        <p class="text-xs 2xl:text-sm font-medium text-slate-600">
                             ${AdminUI.escapeHtml(
                                 share.creator?.name??
                                 'System'
@@ -2035,7 +2035,7 @@ function renderShareHistory(){
 
                     <td class="max-w-[200px] px-4 py-3">
                         <p
-                            class="truncate text-sm text-slate-500"
+                            class="truncate text-xs 2xl:text-sm text-slate-500"
                             title="${AdminUI.escapeHtml(
                                 share.notes??''
                             )}">

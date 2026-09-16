@@ -482,7 +482,7 @@ function renderAccounts(accounts){
                 }
             </td>
 
-            <td class="px-4 py-3 text-right text-sm font-semibold text-slate-700">
+            <td class="px-4 py-3 text-right text-xs 2xl:text-sm font-semibold text-slate-700">
                 ${
                     Number(account.debit_balance)>0
                         ?money(account.debit_balance)
@@ -490,7 +490,7 @@ function renderAccounts(accounts){
                 }
             </td>
 
-            <td class="px-4 py-3 text-right text-sm font-semibold text-slate-700">
+            <td class="px-4 py-3 text-right text-xs 2xl:text-sm font-semibold text-slate-700">
                 ${
                     Number(account.credit_balance)>0
                         ?money(account.credit_balance)

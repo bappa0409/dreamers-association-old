@@ -856,7 +856,6 @@ class ApprovalService
         | Future Approval Actions
         |--------------------------------------------------------------------------
         |
-        | Project
         | Investment
         | Land
         | Notice

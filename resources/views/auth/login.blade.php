@@ -10,7 +10,7 @@
 
 @section('phrases')
     'Manage your membership and contributions with ease.',
-    'Track investments, projects and financial activities.',
+    'Track investments and financial activities.',
     'Stay connected with the Dreamers community.',
     'Together we build a better tomorrow.'
 @endsection

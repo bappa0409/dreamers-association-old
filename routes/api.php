@@ -45,9 +45,9 @@ use App\Http\Controllers\Api\LoanController;
 use App\Http\Controllers\Api\NomineeController;
 use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\NotificationCampaignController;
+use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PollController;
-use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SettingController;
@@ -351,25 +351,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/expenses/{expense}/cancel', [TourExpenseController::class, 'cancel'])->middleware('permission:Tour.update');
     });
 
-    /*
-    |--------------------------------------------------------------------------
-    | Projects
-    |--------------------------------------------------------------------------
-    */
-
-    Route::prefix('projects')->group(function () {
-        Route::get('/statistics', [ProjectController::class, 'statistics'])->middleware('permission:Project.view');
-        Route::get('/members', [ProjectController::class, 'members'])->middleware('permission:Project.view');
-        Route::get('/', [ProjectController::class, 'index'])->middleware('permission:Project.view');
-        Route::post('/', [ProjectController::class, 'store'])->middleware('permission:Project.create');
-        Route::get('/{project}', [ProjectController::class, 'show'])->middleware('permission:Project.view');
-        Route::put('/{project}', [ProjectController::class, 'update'])->middleware('permission:Project.update');
-        Route::patch('/{project}', [ProjectController::class, 'update'])->middleware('permission:Project.update');
-        Route::post('/{project}/members', [ProjectController::class, 'storeMember'])->middleware('permission:Project.update');
-        Route::patch('/{project}/members/{projectMember}', [ProjectController::class, 'updateMember'])->middleware('permission:Project.update');
-        Route::delete('/{project}/members/{projectMember}', [ProjectController::class, 'destroyMember'])->middleware('permission:Project.update');
-        Route::delete('/{project}', [ProjectController::class, 'destroy'])->middleware('permission:Project.delete');
-    });
 
     /*
     |--------------------------------------------------------------------------
@@ -618,6 +599,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
+    | Device Tokens (FCM push notifications)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::prefix('device-tokens')->group(function () {
+        Route::post('/', [DeviceTokenController::class, 'store']);
+        Route::delete('/', [DeviceTokenController::class, 'destroy']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
     | Notification Campaigns
     |--------------------------------------------------------------------------
     */
@@ -670,9 +662,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/summary', [ReportController::class, 'summary']);
         Route::get('/branding', [ReportController::class, 'branding']);
         Route::get('/{module}', [ReportController::class, 'module'])
-            ->whereIn('module', ['members', 'finance', 'investments', 'land', 'projects', 'polls', 'notices']);
+            ->whereIn('module', ['members', 'finance', 'investments', 'land', 'polls', 'notices']);
         Route::get('/{module}/export/{format}', [ReportController::class, 'export'])
-            ->whereIn('module', ['members', 'finance', 'investments', 'land', 'projects', 'polls', 'notices'])
+            ->whereIn('module', ['members', 'finance', 'investments', 'land', 'polls', 'notices'])
             ->whereIn('format', ['pdf', 'xlsx']);
     });
 

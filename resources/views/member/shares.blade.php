@@ -742,7 +742,7 @@ function renderShares(){
                         </div>
                     </td>
 
-                    <td class="px-4 py-3 text-right text-sm font-semibold text-slate-700">
+                    <td class="px-4 py-3 text-right text-xs 2xl:text-sm font-semibold text-slate-700">
                         ${shareMoney(
                             share.purchase_amount
                         )}

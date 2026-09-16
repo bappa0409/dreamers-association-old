@@ -7,7 +7,6 @@ use App\Models\Land;
 use App\Models\Member;
 use App\Models\Notice;
 use App\Models\Poll;
-use App\Models\Project;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -20,7 +19,6 @@ class ReportService
         'finance',
         'investments',
         'land',
-        'projects',
         'polls',
         'notices',
     ];
@@ -36,7 +34,6 @@ class ReportService
             'finance'=>$this->financeQuery($search,$status,$from,$to),
             'investments'=>$this->investmentsQuery($search,$status,$from,$to),
             'land'=>$this->landQuery($search,$status,$from,$to),
-            'projects'=>$this->projectsQuery($search,$status,$from,$to),
             'polls'=>$this->pollsQuery($search,$status,$from,$to),
             'notices'=>$this->noticesQuery($search,$status,$from,$to),
             default=>abort(404,'Invalid report module.'),
@@ -50,7 +47,6 @@ class ReportService
         $members=Member::query();
         $investments=Investment::query();
         $lands=Land::query();
-        $projects=Project::query();
         $polls=Poll::query();
         $notices=Notice::query();
         $transactions=Transaction::query()->where('status','posted');
@@ -58,7 +54,6 @@ class ReportService
         $this->dateFilter($members,'created_at',$from,$to);
         $this->dateFilter($investments,'investment_date',$from,$to);
         $this->dateFilter($lands,'purchase_date',$from,$to);
-        $this->dateFilter($projects,'start_date',$from,$to);
         $this->dateFilter($polls,'created_at',$from,$to);
         $this->dateFilter($notices,'created_at',$from,$to);
         $this->dateFilter($transactions,'transaction_date',$from,$to);
@@ -95,19 +90,6 @@ class ReportService
                 SUM(status='sold') sold,
                 SUM(status='cancelled') cancelled,
                 COALESCE(SUM(purchase_price),0) purchase_value
-            ")
-            ->first();
-
-        $projectSummary=$projects
-            ->selectRaw("
-                COUNT(*) total,
-                SUM(status='planned') planned,
-                SUM(status='active') active,
-                SUM(status='on_hold') on_hold,
-                SUM(status='completed') completed,
-                SUM(status='cancelled') cancelled,
-                COALESCE(SUM(budget),0) budget,
-                COALESCE(SUM(actual_cost),0) cost
             ")
             ->first();
 
@@ -245,17 +227,6 @@ class ReportService
                 'purchase_value'=>(float)($landSummary->purchase_value??0),
             ],
 
-            'projects'=>[
-                'total'=>(int)($projectSummary->total??0),
-                'planned'=>(int)($projectSummary->planned??0),
-                'active'=>(int)($projectSummary->active??0),
-                'on_hold'=>(int)($projectSummary->on_hold??0),
-                'completed'=>(int)($projectSummary->completed??0),
-                'cancelled'=>(int)($projectSummary->cancelled??0),
-                'budget'=>(float)($projectSummary->budget??0),
-                'cost'=>(float)($projectSummary->cost??0),
-            ],
-
             'polls'=>[
                 'total'=>(int)($pollSummary->total??0),
                 'active'=>(int)($pollSummary->active??0),
@@ -339,21 +310,6 @@ class ReportService
                     'Profit/Loss',
                 ],
             ],
-            'projects'=>[
-                'title'=>'Project Report',
-                'headings'=>[
-                    'Project Code',
-                    'Name',
-                    'Location',
-                    'Budget',
-                    'Actual Cost',
-                    'Progress',
-                    'Status',
-                    'Start Date',
-                    'Expected End',
-                    'Members',
-                ],
-            ],
             'polls'=>[
                 'title'=>'Poll Report',
                 'headings'=>[
@@ -387,7 +343,6 @@ class ReportService
             'finance'=>$this->financeDefinition($rows),
             'investments'=>$this->investmentDefinition($rows),
             'land'=>$this->landDefinition($rows),
-            'projects'=>$this->projectDefinition($rows),
             'polls'=>$this->pollDefinition($rows),
             'notices'=>$this->noticeDefinition($rows),
             default=>abort(404,'Invalid report module.'),
@@ -502,29 +457,6 @@ class ReportService
         if($status)$query->where('status',$status);
 
         $this->dateFilter($query,'purchase_date',$from,$to);
-
-        return $query;
-    }
-
-    private function projectsQuery(string $search,?string $status,?string $from,?string $to): Builder
-    {
-        $query=Project::query()
-            ->withCount('members')
-            ->latest('start_date')
-            ->latest('id');
-
-        if($search){
-            $query->where(function($q)use($search){
-                $q->where('project_code','like',"%{$search}%")
-                    ->orWhere('name','like',"%{$search}%")
-                    ->orWhere('description','like',"%{$search}%")
-                    ->orWhere('location','like',"%{$search}%");
-            });
-        }
-
-        if($status)$query->where('status',$status);
-
-        $this->dateFilter($query,'start_date',$from,$to);
 
         return $query;
     }
@@ -695,29 +627,6 @@ class ReportService
                     $this->date($land->sale_date??null),
                     $this->label($land->status),
                     (float)($land->profit_loss??0),
-                ];
-            })->all(),
-        ];
-    }
-
-    private function projectDefinition($rows): array
-    {
-        $meta=$this->meta('projects');
-
-        return[
-            ...$meta,
-            'rows'=>$rows->map(function($project){
-                return[
-                    $project->project_code??'',
-                    $project->name??'',
-                    $project->location??'',
-                    (float)($project->budget??0),
-                    (float)($project->actual_cost??0),
-                    ($project->progress??0).'%',
-                    $this->label($project->status),
-                    $this->date($project->start_date),
-                    $this->date($project->expected_end_date),
-                    $project->members_count??0,
                 ];
             })->all(),
         ];

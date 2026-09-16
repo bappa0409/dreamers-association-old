@@ -96,3 +96,10 @@ Schedule::call(function () {
     ->onOneServer();
 
 Schedule::command('queue:prune-failed')->weekly();
+
+// Remind members whose monthly subscription due date is coming up soon
+// (push + in-app), configurable via setting('due_reminder_days_before').
+Schedule::command('subscriptions:send-due-reminders')
+    ->dailyAt('09:00')
+    ->withoutOverlapping()
+    ->onOneServer();

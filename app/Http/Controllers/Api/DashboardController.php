@@ -8,7 +8,6 @@ use App\Models\Member;
 use App\Models\Account;
 use App\Models\Investment;
 use App\Models\Land;
-use App\Models\Project;
 use App\Models\Poll;
 use App\Models\Notice;
 use App\Models\ActivityLog;
@@ -28,8 +27,6 @@ class DashboardController extends Controller
             'monthly_investments' => $this->monthlyInvestments(),
 
             'land' => $this->landStats(),
-
-            'projects' => $this->projectStats(),
 
             'polls' => $this->pollStats(),
 
@@ -157,32 +154,6 @@ class DashboardController extends Controller
             'total_purchase_price' => Land::sum(
                 'purchase_price'
             ),
-        ];
-    }
-
-    private function projectStats(): array
-    {
-        return [
-            'total' => Project::count(),
-
-            'active' => Project::where(
-                'status',
-                'active'
-            )->count(),
-
-            'completed' => Project::where(
-                'status',
-                'completed'
-            )->count(),
-
-            'on_hold' => Project::where(
-                'status',
-                'on_hold'
-            )->count(),
-
-            'total_budget' => Project::sum('budget'),
-
-            'actual_cost' => Project::sum('actual_cost'),
         ];
     }
 

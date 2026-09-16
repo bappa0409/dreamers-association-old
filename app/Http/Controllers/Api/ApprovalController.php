@@ -8,7 +8,6 @@ use App\Models\Loan;
 use App\Models\Member;
 use App\Models\MemberExit;
 use App\Models\MemberShare;
-use App\Models\Project;
 use App\Models\Investment;
 use App\Models\Land;
 use App\Models\Notice;
@@ -53,7 +52,6 @@ class ApprovalController extends Controller
                         Member::class=>[
                             'user:id,name,email,mobile'
                         ],
-                        Project::class=>[],
                         Investment::class=>[
                             'member.user:id,name,email'
                         ],

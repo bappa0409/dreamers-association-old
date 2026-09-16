@@ -139,8 +139,7 @@
     const generalPrefixKeys=[
         'member_code_prefix',
         'investment_code_prefix',
-        'land_code_prefix',
-        'project_code_prefix'
+        'land_code_prefix'
     ];
 
     const generalImageKeys=[
@@ -1104,15 +1103,13 @@
         const labels={
             member_code_prefix:'Member Prefix',
             investment_code_prefix:'Investment Prefix',
-            land_code_prefix:'Land Prefix',
-            project_code_prefix:'Project Prefix'
+            land_code_prefix:'Land Prefix'
         };
 
         const fallbacks={
             member_code_prefix:'DA',
             investment_code_prefix:'INV',
-            land_code_prefix:'LAND',
-            project_code_prefix:'PROJ'
+            land_code_prefix:'LAND'
         };
 
         const fallback=

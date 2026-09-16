@@ -83,11 +83,6 @@ class PermissionSeeder extends Seeder
             ['name' => 'Land.update', 'display_name' => 'Update Land', 'module' => 'Land'],
             ['name' => 'Land.delete', 'display_name' => 'Delete Land', 'module' => 'Land'],
 
-            ['name' => 'Project.view', 'display_name' => 'View Projects', 'module' => 'Project'],
-            ['name' => 'Project.create', 'display_name' => 'Create Project', 'module' => 'Project'],
-            ['name' => 'Project.update', 'display_name' => 'Update Project', 'module' => 'Project'],
-            ['name' => 'Project.delete', 'display_name' => 'Delete Project', 'module' => 'Project'],
-
             ['name' => 'Poll.view', 'display_name' => 'View Polls', 'module' => 'Poll'],
             ['name' => 'Poll.create', 'display_name' => 'Create Poll', 'module' => 'Poll'],
             ['name' => 'Poll.update', 'display_name' => 'Update Poll', 'module' => 'Poll'],

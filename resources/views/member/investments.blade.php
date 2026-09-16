@@ -480,7 +480,7 @@ function renderInvestments(investments){
                     </div>
                 </td>
 
-                <td class="px-4 py-3 text-right text-sm font-semibold text-slate-700">
+                <td class="px-4 py-3 text-right text-xs 2xl:text-sm font-semibold text-slate-700">
                     ${money(item.amount)}
                 </td>
 
@@ -496,7 +496,7 @@ function renderInvestments(investments){
                     ${money(item.principal_returned)}
                 </td>
 
-                <td class="px-4 py-3 text-right text-sm font-semibold text-slate-700">
+                <td class="px-4 py-3 text-right text-xs 2xl:text-sm font-semibold text-slate-700">
                     ${money(item.remaining_principal)}
                 </td>
 
@@ -888,7 +888,7 @@ function renderInvestmentDetails(item){
                                                 )}
                                             </td>
 
-                                            <td class="px-4 py-3 text-right text-sm font-semibold text-slate-700">
+                                            <td class="px-4 py-3 text-right text-xs 2xl:text-sm font-semibold text-slate-700">
                                                 ${money(
                                                     returnItem.amount
                                                 )}

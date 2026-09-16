@@ -89,7 +89,6 @@
                     <option value="finance">Finance</option>
                     <option value="investments">Investments</option>
                     <option value="land">Land</option>
-                    <option value="projects">Projects</option>
                     <option value="polls">Polls</option>
                     <option value="notices">Notices</option>
                 </select>
@@ -259,14 +258,6 @@ const statusOptions={
         ['sold','Sold'],
         ['cancelled','Cancelled']
     ],
-    projects:[
-        ['','All Status'],
-        ['planned','Planned'],
-        ['active','Active'],
-        ['on_hold','On Hold'],
-        ['completed','Completed'],
-        ['cancelled','Cancelled']
-    ],
     polls:[
         ['','All State'],
         ['active','Active'],
@@ -376,12 +367,6 @@ async function loadSummary(){
                 )}
 
                 ${summaryCard(
-                    'Projects',
-                    data.projects?.total??0,
-                    'bi-kanban'
-                )}
-
-                ${summaryCard(
                     'Polls',
                     data.polls?.total??0,
                     'bi-ui-checks'
@@ -439,15 +424,6 @@ function summaryCard(label, value, icon) {
             value: 'text-emerald-600',
             iconBg: 'bg-emerald-100',
             icon: 'text-emerald-600',
-        },
-
-        'Projects': {
-            border: 'border-violet-200',
-            bg: 'bg-violet-50/50',
-            label: 'text-violet-700',
-            value: 'text-violet-600',
-            iconBg: 'bg-violet-100',
-            icon: 'text-violet-600',
         },
 
         'Polls': {
@@ -719,21 +695,6 @@ function reportRow(module,item){
             AdminUI.formatDate(item.sale_date),
             AdminUI.titleCase(item.status),
             money(item.profit_loss)
-        ];
-    }
-
-    if(module==='projects'){
-        return[
-            item.project_code,
-            item.name,
-            item.location,
-            money(item.budget),
-            money(item.actual_cost),
-            `${item.progress??0}%`,
-            AdminUI.titleCase(item.status),
-            AdminUI.formatDate(item.start_date),
-            AdminUI.formatDate(item.expected_end_date),
-            item.members_count??0
         ];
     }
 

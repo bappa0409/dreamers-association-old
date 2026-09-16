@@ -26,6 +26,7 @@ class SubscriptionDue extends Model
         'paid_amount',
         'due_date',
         'fine_applied_at',
+        'due_reminder_sent_at',
         'status',
         'finance_transaction_id',
     ];

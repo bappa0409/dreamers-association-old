@@ -39,8 +39,8 @@
             <p class=" text-xs 2xl:text-sm text-red-700">Failed</p>
             <p id="failedCampaigns" class="text-xl font-bold text-red-600">0</p>
         </div>
-        <div class="rounded-md border border-indigo-200 bg-indigo-50/50 p-4">
-            <p class="text-sm text-indigo-700">Recipients</p>
+        <div class="rounded-md border border-indigo-200 bg-indigo-50/50 px-5 py-2">
+            <p class="text-xs 2xl:text-sm text-indigo-700">Recipients</p>
             <p id="totalRecipients" class="text-xl font-bold text-indigo-600">0</p>
         </div>
     </div>
@@ -176,7 +176,7 @@
 
                 <div>
                     <label class="form-label">Action URL</label>
-                    <input id="actionUrl" type="text" maxlength="500" placeholder="/member/projects" class="app-input">
+                    <input id="actionUrl" type="text" maxlength="500" placeholder="/member" class="app-input">
                     <p class="mt-1 text-[11px] text-slate-500">Optional. User can open this page from the notification.</p>
                 </div>
 

@@ -53,7 +53,6 @@
     ];
 
     $operations=[
-    ['Project.view','admin.projects','admin.projects*','bi-kanban','Projects'],
     ['Tour.view','admin.tours','admin.tours*','bi-bus-front','Tours'],
     ];
 

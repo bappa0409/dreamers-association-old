@@ -70,13 +70,7 @@ class Member extends Model
     {
         return $this->hasMany(Investment::class);
     }
-
-
-    public function projects(): HasMany
-    {
-        return $this->hasMany(ProjectMember::class);
-    }
-
+    
     public function pollVotes(): HasMany
     {
         return $this->hasMany(PollVote::class);

@@ -6,7 +6,6 @@ use App\Models\ApprovalRequest;
 use App\Models\ApprovalWorkflow;
 use App\Models\Investment;
 use App\Models\Member;
-use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -18,7 +17,6 @@ class DashboardService
             'members'=>$this->memberSummary($user),
             'approvals'=>$this->approvalSummary($user),
             'investments'=>$this->investmentSummary($user),
-            'projects'=>$this->projectSummary($user),
             'recent_members'=>$this->recentMembers($user),
             'recent_approvals'=>$this->recentApprovals($user),
             'no_approval_workflow'=>$this->noApprovalWorkflowConfigured($user),
@@ -126,31 +124,6 @@ class DashboardService
         );
     }
 
-    protected function projectSummary(User $user): ?array
-    {
-        if(!$user->hasPermission('Project.view'))return null;
-
-        return Cache::remember(
-            'dashboard:projects:summary',
-            now()->addMinutes(10),
-            function(){
-                $row=Project::query()
-                    ->selectRaw("
-                        COUNT(*) total,
-                        SUM(status='active') active,
-                        SUM(status='completed') completed
-                    ")
-                    ->first();
-
-                return[
-                    'total'=>(int)($row->total??0),
-                    'active'=>(int)($row->active??0),
-                    'completed'=>(int)($row->completed??0),
-                ];
-            }
-        );
-    }
-
     protected function recentMembers(User $user): array
     {
         if(!$user->hasPermission('Member.view'))return[];
@@ -205,7 +178,6 @@ class DashboardService
             'dashboard:members:summary',
             'dashboard:approvals:summary',
             'dashboard:investments:summary',
-            'dashboard:projects:summary',
             'dashboard:members:recent',
             'dashboard:approvals:recent',
         ] as $key){

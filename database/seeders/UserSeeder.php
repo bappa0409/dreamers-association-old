@@ -36,12 +36,12 @@ class UserSeeder extends Seeder
 
             $user = User::updateOrCreate(
                 [
-                    'email' => 'admin@gmail.com',
+                    'email' => 'systemanalyst@gmail.com',
                 ],
                 [
                     'name' => 'System Analyst',
                     'mobile' => '01928040976',
-                    'password' => Hash::make('admin@gmail.com'),
+                    'password' => Hash::make('systemanalyst@gmail.com'),
                     'is_active' => true,
 
                     /*

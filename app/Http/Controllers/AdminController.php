@@ -146,11 +146,6 @@ class AdminController extends Controller
         return view('admin.finance.share-purchases.index');
     }
 
-    public function projects(): View
-    {
-        return view('admin.projects.index');
-    }
-
     public function polls(): View
     {
         return view('admin.polls.index');

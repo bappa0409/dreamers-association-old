@@ -94,9 +94,6 @@ class ApprovalRequest extends Model
             'Member'=>($subject->user?->name??'Member')
                 .' ('.($subject->member_code??'#'.$subject->id).')',
 
-            'Project'=>($subject->name??'Project')
-                .' ('.($subject->project_code??'#'.$subject->id).')',
-
             'Investment'=>($subject->title??'Investment')
                 .' ('.($subject->investment_no??'#'.$subject->id).')',
 

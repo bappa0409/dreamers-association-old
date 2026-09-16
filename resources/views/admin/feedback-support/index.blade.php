@@ -655,7 +655,7 @@ ${ticket.is_confidential?'<i class="bi bi-lock-fill text-[10px] text-red-500" ti
 </td>
 
 <td class="px-4 py-3">
-<span class="text-sm font-medium text-slate-600">${esc(typeLabel(ticket.type))}</span>
+<span class="text-xs 2xl:text-sm font-medium text-slate-600">${esc(typeLabel(ticket.type))}</span>
 </td>
 
 <td class="px-4 py-3">

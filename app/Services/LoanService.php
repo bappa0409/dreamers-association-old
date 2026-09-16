@@ -467,41 +467,67 @@ class LoanService
                 ]);
             }
 
-            if($loan->repayments()->exists()){
-                throw ValidationException::withMessages([
-                    'loan'=>[
-                        'This loan already has a repayment. Current policy allows one final repayment only.'
-                    ]
-                ]);
-            }
-
             $receiveAccount=$this->cashBankAccount(
                 (int)$data['receive_account_id'],
                 'receive_account_id'
             );
 
-            $principal=app_round((float)$loan->approved_amount,2);
-            $interest=app_round((float)$loan->interest_amount,2);
-            $penalty=0.00;
+            $principalTotal=app_round((float)$loan->approved_amount,2);
+            $interestTotal=app_round((float)$loan->interest_amount,2);
+            $totalPayable=app_round((float)$loan->total_payable,2);
 
-            $expectedTotal=app_round(
-                $principal+$interest+$penalty,
+            $paidPrincipal=app_round(
+                (float)$loan->repayments()->sum('principal_amount'),
                 2
             );
+
+            $paidInterest=app_round(
+                (float)$loan->repayments()->sum('interest_amount'),
+                2
+            );
+
+            $paidTotal=app_round(
+                (float)$loan->repayments()->sum('total_amount'),
+                2
+            );
+
+            $outstanding=app_round($totalPayable-$paidTotal,2);
+
+            if($outstanding<=0){
+                throw ValidationException::withMessages([
+                    'loan'=>['This loan has already been fully repaid.']
+                ]);
+            }
 
             $receivedTotal=app_round(
                 (float)$data['total_amount'],
                 2
             );
 
-            if(abs($receivedTotal-$expectedTotal)>0.009){
+            if($receivedTotal<=0){
                 throw ValidationException::withMessages([
                     'total_amount'=>[
-                        'Current loan policy requires full principal + interest payment of '.
-                        money($expectedTotal).'.'
+                        'Repayment amount must be greater than zero.'
                     ]
                 ]);
             }
+
+            if($receivedTotal-$outstanding>0.009){
+                throw ValidationException::withMessages([
+                    'total_amount'=>[
+                        'Repayment amount cannot exceed the outstanding balance of '.
+                        money($outstanding).'.'
+                    ]
+                ]);
+            }
+
+            // Partial payments settle outstanding interest first, then principal.
+            $remainingInterest=max(app_round($interestTotal-$paidInterest,2),0);
+            $remainingPrincipal=max(app_round($principalTotal-$paidPrincipal,2),0);
+
+            $interest=min($receivedTotal,$remainingInterest);
+            $principal=min(app_round($receivedTotal-$interest,2),$remainingPrincipal);
+            $penalty=0.00;
 
             $repaymentDate=$data['repayment_date']
                 ??now()->toDateString();
@@ -525,25 +551,28 @@ class LoanService
 
             /*
             |--------------------------------------------------------------------------
-            | Dr Cash / Bank = principal + interest
-            | Cr Loan Receivable = principal
-            | Cr Loan Interest Income = interest
+            | Dr Cash / Bank = amount received (partial or full)
+            | Cr Loan Receivable = principal portion of this payment
+            | Cr Loan Interest Income = interest portion of this payment
             |--------------------------------------------------------------------------
             */
             $entries=[
                 [
                     'account_id'=>$receiveAccount->id,
-                    'debit'=>$expectedTotal,
+                    'debit'=>$receivedTotal,
                     'credit'=>0,
                     'description'=>"Loan repayment {$loan->loan_no}"
-                ],
-                [
+                ]
+            ];
+
+            if($principal>0){
+                $entries[]=[
                     'account_id'=>$receivableAccount->id,
                     'debit'=>0,
                     'credit'=>$principal,
                     'description'=>"Principal repayment {$loan->loan_no}"
-                ]
-            ];
+                ];
+            }
 
             if($interest>0){
                 $entries[]=[
@@ -554,8 +583,10 @@ class LoanService
                 ];
             }
 
+            $repaymentSequence=$loan->repayments()->count()+1;
+
             $transaction=$this->accountingService->post([
-                'idempotency_key'=>"loan:repayment:{$loan->id}",
+                'idempotency_key'=>"loan:repayment:{$loan->id}:{$repaymentSequence}",
                 'transaction_date'=>$repaymentDate,
                 'type'=>'loan_repayment',
                 'source_module'=>'loan',
@@ -573,7 +604,7 @@ class LoanService
                 'principal_amount'=>$principal,
                 'interest_amount'=>$interest,
                 'penalty_amount'=>$penalty,
-                'total_amount'=>$expectedTotal,
+                'total_amount'=>$receivedTotal,
                 'repayment_date'=>$repaymentDate,
                 'notes'=>isset($data['notes'])
                     ?trim($data['notes'])
@@ -582,16 +613,29 @@ class LoanService
                 'received_by'=>$userId
             ]);
 
-            $loan->update([
-                'status'=>'repaid'
-            ]);
+            $remainingOutstanding=app_round($outstanding-$receivedTotal,2);
+            $isFullySettled=$remainingOutstanding<=0.009;
 
-            $this->notifyMember(
-                $loan,
-                'Loan Repaid',
-                "Your loan {$loan->loan_no} has been fully repaid and closed.",
-                'success'
-            );
+            if($isFullySettled){
+                $loan->update([
+                    'status'=>'repaid'
+                ]);
+
+                $this->notifyMember(
+                    $loan,
+                    'Loan Repaid',
+                    "Your loan {$loan->loan_no} has been fully repaid and closed.",
+                    'success'
+                );
+            }else{
+                $this->notifyMember(
+                    $loan,
+                    'Loan Repayment Received',
+                    "A payment of ".money($receivedTotal)." was received for your loan {$loan->loan_no}. ".
+                    "Remaining outstanding balance: ".money(max($remainingOutstanding,0)).'.',
+                    'info'
+                );
+            }
 
             $this->forgetCachesAfterCommit();
 

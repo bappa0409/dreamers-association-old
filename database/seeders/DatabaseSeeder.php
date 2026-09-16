@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             SubscriptionPlanSeeder::class,
             FeedbackSupportCategorySeeder::class,
             WebsiteSeeder::class,
+            MemberSeeder::class,
         ]);
     }
 }

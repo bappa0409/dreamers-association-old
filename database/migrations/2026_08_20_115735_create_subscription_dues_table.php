@@ -24,12 +24,14 @@ return new class extends Migration
             $table->decimal('base_amount',15,2)->default(0);
             $table->unsignedInteger('share_count')->default(1);
             $table->decimal('fine_amount',15,2)->default(0);
+            
 
             $table->decimal('amount',15,2);
             $table->decimal('paid_amount',15,2)->default(0);
 
             $table->date('due_date');
             $table->date('fine_applied_at')->nullable();
+            $table->timestamp('due_reminder_sent_at')->nullable();
 
             $table->enum('status',[
                 'unpaid',

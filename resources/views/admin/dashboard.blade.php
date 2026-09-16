@@ -233,72 +233,6 @@
                 </div>
             </section>
         @endif
-
-        @if($dashboard['projects'])
-            <section class="rounded-lg border border-slate-200 bg-white p-5 transition hover:shadow-sm">
-
-                <div class="mb-4 flex items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
-                        <i class="bi bi-kanban text-base"></i>
-                    </div>
-
-                    <div>
-                        <h2 class="text-base font-bold tracking-tight text-slate-800">
-                            Projects
-                        </h2>
-                        <p class="mt-0.5 text-xs text-slate-500 2xl:text-sm">
-                            Project overview
-                        </p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-3">
-
-                    {{-- Total --}}
-                    <div class="rounded-md border border-slate-200 bg-slate-50/70 px-5 py-2 transition hover:shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <p class="text-xs text-slate-500 2xl:text-sm">
-                                Total
-                            </p>
-                            <i class="bi bi-kanban text-slate-300"></i>
-                        </div>
-
-                        <p class="text-xl font-bold text-slate-800">
-                            {{ $dashboard['projects']['total'] }}
-                        </p>
-                    </div>
-
-                    {{-- Active --}}
-                    <div class="rounded-md border border-indigo-200 bg-indigo-50/50 px-5 py-2 transition hover:shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <p class="text-xs text-indigo-600 2xl:text-sm">
-                                Active
-                            </p>
-                            <i class="bi bi-play-circle text-indigo-400"></i>
-                        </div>
-
-                        <p class="text-xl font-bold text-indigo-600">
-                            {{ $dashboard['projects']['active'] }}
-                        </p>
-                    </div>
-
-                    {{-- Completed --}}
-                    <div class="rounded-md border border-emerald-200 bg-emerald-50/50 px-5 py-2 transition hover:shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <p class="text-xs text-emerald-700 2xl:text-sm">
-                                Completed
-                            </p>
-                            <i class="bi bi-check-circle text-emerald-400"></i>
-                        </div>
-
-                        <p class="text-xl font-bold text-emerald-600">
-                            {{ $dashboard['projects']['completed'] }}
-                        </p>
-                    </div>
-
-                </div>
-            </section>
-        @endif
     </div>
 
     {{-- Approval --}}
@@ -483,8 +417,7 @@
     @if(
         !$dashboard['members'] &&
         !$dashboard['approvals'] &&
-        !$dashboard['investments'] &&
-        !$dashboard['projects']
+        !$dashboard['investments']
     )
         <div class="rounded-md border border-slate-200 bg-white p-6">
             <div class="flex items-start gap-3">

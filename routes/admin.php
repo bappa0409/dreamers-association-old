@@ -41,9 +41,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->controller(AdminCont
         Route::get('/manual-detail', 'financeManualDetail')->name('finance.manual-detail');
     });
 
-    // Property & Projects
+    // Property
     Route::get('/land', 'land')->middleware('permission:Land.view')->name('land');
-    Route::get('/projects', 'projects')->middleware('permission:Project.view')->name('projects');
     Route::get('/loans', 'loans')->middleware('permission:Loan.view')->name('loans');
 
     // Association Activities
