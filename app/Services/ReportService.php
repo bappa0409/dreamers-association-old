@@ -163,57 +163,75 @@ class ReportService
 
         $votes=(int)$voteQuery->count();
 
-        $financeSummary=DB::table('transactions as t')
-            ->leftJoin(
-                'transaction_entries as te',
-                'te.transaction_id',
-                '=',
-                't.id'
-            )
+        /*
+         * Income and expense follow the ledger account type, the same basis
+         * as ProfitLossService. Subscription dues, fines, charges and loan
+         * interest are not transactions.type income/expense, and a cancelled
+         * income is a reversal that debits the income account. Counting only
+         * type=income credits / type=expense debits drops those movements.
+         * Transaction count stays every posted journal in the period.
+         */
+        $postedInPeriod=DB::table('transactions as t')
             ->where('t.status','posted')
             ->when(
                 $from,
-                fn($q)=>$q->where(
-                    't.transaction_date',
-                    '>=',
-                    $from
-                )
+                fn($q)=>$q->where('t.transaction_date','>=',$from)
             )
             ->when(
                 $to,
-                fn($q)=>$q->where(
-                    't.transaction_date',
-                    '<=',
-                    $to
-                )
+                fn($q)=>$q->where('t.transaction_date','<=',$to)
+            );
+
+        $transactionCount=(int)(clone $postedInPeriod)->count();
+
+        $financeSummary=DB::table('transaction_entries as te')
+            ->join(
+                'transactions as t',
+                't.id',
+                '=',
+                'te.transaction_id'
+            )
+            ->join(
+                'accounts as a',
+                'a.id',
+                '=',
+                'te.account_id'
+            )
+            ->where('t.status','posted')
+            ->whereIn('a.type',['income','expense'])
+            ->whereNotExists(function($query){
+                $query->select(DB::raw(1))
+                    ->from('accounts as children')
+                    ->whereColumn('children.parent_id','a.id');
+            })
+            ->when(
+                $from,
+                fn($q)=>$q->where('t.transaction_date','>=',$from)
+            )
+            ->when(
+                $to,
+                fn($q)=>$q->where('t.transaction_date','<=',$to)
             )
             ->selectRaw("
-                COUNT(DISTINCT t.id) transactions,
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN t.type='income'
-                            THEN te.credit
-                            ELSE 0
-                        END
-                    ),
-                    0
-                ) income,
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN t.type='expense'
-                            THEN te.debit
-                            ELSE 0
-                        END
-                    ),
-                    0
-                ) expense
+                COALESCE(SUM(
+                    CASE
+                        WHEN a.type='income'
+                        THEN te.credit - te.debit
+                        ELSE 0
+                    END
+                ), 0) income,
+                COALESCE(SUM(
+                    CASE
+                        WHEN a.type='expense'
+                        THEN te.debit - te.credit
+                        ELSE 0
+                    END
+                ), 0) expense
             ")
             ->first();
 
-        $income=(float)($financeSummary->income??0);
-        $expense=(float)($financeSummary->expense??0);
+        $income=app_round((float)($financeSummary->income??0),2);
+        $expense=app_round((float)($financeSummary->expense??0),2);
 
         return[
             'members'=>[
@@ -274,10 +292,10 @@ class ReportService
             ],
 
             'finance'=>[
-                'transactions'=>(int)($financeSummary->transactions??0),
+                'transactions'=>$transactionCount,
                 'income'=>$income,
                 'expense'=>$expense,
-                'net'=>$income-$expense,
+                'net'=>app_round($income-$expense,2),
             ],
         ];
     }
