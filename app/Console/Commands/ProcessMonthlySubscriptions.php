@@ -2,103 +2,29 @@
 
 namespace App\Console\Commands;
 
-use App\Models\MemberSubscription;
-use App\Services\SubscriptionService;
 use Illuminate\Console\Command;
-use Illuminate\Validation\ValidationException;
 
+/**
+ * @deprecated Scheduler uses subscriptions:generate-dues and subscriptions:apply-fines separately.
+ */
 class ProcessMonthlySubscriptions extends Command
 {
     protected $signature='subscriptions:process';
-    protected $description='Generate monthly subscription dues and apply applicable late fines';
 
-    public function handle(
-        SubscriptionService $subscriptionService
-    ): int{
-        $generated=0;
-        $skipped=0;
-        $failed=0;
+    protected $description='[Deprecated] Runs subscriptions:generate-dues then subscriptions:apply-fines';
 
-        MemberSubscription::query()
-            ->where('is_active',true)
-            ->with([
-                'plan',
-                'member'
-            ])
-            ->chunkById(100,function($subscriptions)use(
-                $subscriptionService,
-                &$generated,
-                &$skipped,
-                &$failed
-            ){
-                foreach($subscriptions as $subscription){
-                    if(
-                        !$subscription->member||
-                        $subscription->member->status!=='active'
-                    ){
-                        $skipped++;
-                        continue;
-                    }
-
-                    try{
-                        $exists=$subscription->dues()
-                            ->where('year',now()->year)
-                            ->where('month',now()->month)
-                            ->exists();
-
-                        if($exists){
-                            $skipped++;
-                            continue;
-                        }
-
-                        $subscriptionService->generateDue(
-                            $subscription,
-                            now()->year,
-                            now()->month
-                        );
-
-                        $generated++;
-                    }catch(ValidationException $e){
-                        $skipped++;
-                    }catch(\Throwable $e){
-                        $failed++;
-
-                        report($e);
-
-                        $this->error(
-                            "Subscription {$subscription->id}: {$e->getMessage()}"
-                        );
-                    }
-                }
-            });
-
-        try{
-            $fines=$subscriptionService
-                ->applyPendingLateFines();
-        }catch(\Throwable $e){
-            report($e);
-            $fines=0;
-            $failed++;
-
-            $this->error(
-                'Fine processing failed: '.$e->getMessage()
-            );
-        }
-
-        $this->newLine();
-
-        $this->table(
-            ['Process','Count'],
-            [
-                ['Dues generated',$generated],
-                ['Subscriptions skipped',$skipped],
-                ['Late fines applied',$fines],
-                ['Failed',$failed]
-            ]
+    public function handle(): int
+    {
+        $this->warn(
+            'subscriptions:process is deprecated. Schedule subscriptions:generate-dues and subscriptions:apply-fines instead.'
         );
 
-        return $failed>0
-            ?self::FAILURE
-            :self::SUCCESS;
+        $failed = $this->call('subscriptions:generate-dues') !== self::SUCCESS;
+
+        if ($this->call('subscriptions:apply-fines') !== self::SUCCESS) {
+            $failed = true;
+        }
+
+        return $failed ? self::FAILURE : self::SUCCESS;
     }
 }

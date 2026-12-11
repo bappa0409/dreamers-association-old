@@ -105,12 +105,12 @@ a4e57f6  AUDIT_FINDINGS.md
 
 | ID | Severity | Summary |
 |----|----------|---------|
-| F15 | MEDIUM | Partial unique indexes (active subscription, outstanding loan, payment reference) on MariaDB |
-| F21 | LOW | Dead `AuthController::register` — remove or wire |
-| F23 | LOW | Confirm unused subscription CLI commands |
-| F24 | LOW | `finance_transaction_id` → `restrictOnDelete` where journals are protected |
 | Phase 4 | — | Before/after timing on reports, ledger lists, member dashboards |
 | F3 | HIGH partial | Optional: move notice attachments to private disk |
+| F15 | MEDIUM | MariaDB concurrency uniques shipped in migration `2026_12_11_000006` — validate on staging data (duplicate references / twin actives) before production |
+| F21 | LOW | **Done** — removed unrouted `AuthController::register` |
+| F23 | LOW | **Done** — legacy `subscriptions:generate` / `subscriptions:process` delegate to scheduled commands |
+| F24 | LOW | **Done** — `finance_transaction_id` → `restrictOnDelete` on subsidiary tables (migration `2026_12_11_000006`) |
 
 ---
 
