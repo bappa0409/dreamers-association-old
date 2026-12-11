@@ -493,6 +493,15 @@ class SettingSeeder extends Seeder
                 'is_public'=>false,
             ],
             [
+                'key'=>'system_reset_enabled',
+                'value'=>'0',
+                'type'=>'boolean',
+                'options'=>null,
+                'group'=>'backup',
+                'description'=>'Allow System Analyst to wipe all financial ledger data (dangerous)',
+                'is_public'=>false,
+            ],
+            [
                 'key'=>'automatic_backup_enabled',
                 'value'=>'1',
                 'type'=>'boolean',

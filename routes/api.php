@@ -51,6 +51,7 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\SystemResetController;
 use App\Http\Controllers\Api\SubscriptionPaymentController;
 use App\Http\Controllers\Api\SubscriptionPlanController;
 use App\Http\Controllers\Api\TellerClosingController;
@@ -739,6 +740,8 @@ Route::middleware(['auth:sanctum','active','password.changed','throttle:api'])->
         Route::delete('/{backup}', [BackupController::class, 'destroy'])->middleware('permission:Backup.delete');
         Route::post('/import', [BackupController::class, 'import'])->middleware('permission:Backup.import');
     });
+
+    Route::post('/system/reset', [SystemResetController::class, 'store']);
 
     /*
     |--------------------------------------------------------------------------

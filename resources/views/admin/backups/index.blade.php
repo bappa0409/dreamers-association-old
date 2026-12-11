@@ -67,6 +67,29 @@
         </div>
     </div>
 
+    @if(auth()->user()->isSystemAnalyst() && setting('system_reset_enabled', false))
+        <div class="rounded-md border border-red-200 bg-red-50/60 px-5 py-4">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-red-800">
+                        Full financial system reset
+                    </h2>
+                    <p class="text-xs 2xl:text-sm text-red-700/90">
+                        Deletes all ledger entries, finance records, and zeroes account opening balances. Members and staff accounts are kept. System Analyst only.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onclick="openConfirmResetModal()"
+                    class="inline-flex w-fit cursor-pointer items-center justify-center gap-1.5 rounded-md border border-red-300 bg-white px-3.5 py-2 text-xs 2xl:text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                >
+                    <i class="bi bi-trash3 text-[12px]"></i>
+                    Reset financial data
+                </button>
+            </div>
+        </div>
+    @endif
+
 
     {{-- =========================================================
     FILTERS
@@ -294,6 +317,76 @@ CONFIRM BACKUP MODAL
 
         </div>
 
+    </div>
+</div>
+
+
+{{-- =============================================================
+CONFIRM FINANCIAL RESET MODAL
+============================================================= --}}
+<div
+    id="confirmResetModal"
+    class="app-modal-overlay fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5"
+>
+    <div class="app-modal-panel w-full max-w-md overflow-hidden rounded-md bg-white">
+
+        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-red-50 text-red-600">
+                    <i class="bi bi-exclamation-octagon"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-800">
+                        Reset all financial data?
+                    </h2>
+                    <p class="text-xs 2xl:text-sm text-slate-500">
+                        This cannot be undone except by restoring a backup.
+                    </p>
+                </div>
+            </div>
+            <button
+                type="button"
+                onclick="closeConfirmResetModal()"
+                class="app-modal-close"
+            >
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="space-y-3 px-5 py-5 text-sm text-slate-600">
+            <p>
+                All journals, loans, subscriptions, shares, investments, land records, welfare finance data, teller history, and approval requests will be removed. Chart of accounts stays; opening balances become zero.
+            </p>
+            <p class="font-medium text-slate-800">
+                Type <span class="font-mono text-red-700">RESET</span> to confirm:
+            </p>
+            <input
+                id="confirmResetInput"
+                type="text"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                autocomplete="off"
+                placeholder="RESET"
+            >
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+            <button
+                type="button"
+                onclick="closeConfirmResetModal()"
+                class="cursor-pointer rounded-md border border-slate-300 px-3.5 py-2 text-xs 2xl:text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            >
+                Cancel
+            </button>
+            <button
+                id="confirmResetButton"
+                type="button"
+                onclick="confirmSystemReset()"
+                class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-red-600 px-3.5 py-2 text-xs 2xl:text-sm font-semibold text-white transition hover:bg-red-700"
+            >
+                <i class="bi bi-trash3 text-[12px]"></i>
+                Execute reset
+            </button>
+        </div>
     </div>
 </div>
 
@@ -1197,6 +1290,57 @@ function titleCase(value){
 | Initialize
 |--------------------------------------------------------------------------
 */
+
+function openConfirmResetModal(){
+    const input=document.getElementById('confirmResetInput');
+    if(input)input.value='';
+    AdminUI.openModal('confirmResetModal');
+}
+
+function closeConfirmResetModal(){
+    AdminUI.closeModal('confirmResetModal');
+}
+
+async function confirmSystemReset(){
+    const input=document.getElementById('confirmResetInput');
+    if(!input||input.value.trim()!=='RESET'){
+        Toast.error('Type RESET to confirm.');
+        return;
+    }
+
+    closeConfirmResetModal();
+    openProgressModal(
+        'Resetting financial data',
+        'Removing ledger and finance records. This may take a moment.'
+    );
+
+    try{
+        await api(
+            '/api/system/reset',
+            {
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json',
+                    'Accept':'application/json',
+                },
+                body:JSON.stringify({
+                    confirm_reset:'RESET',
+                }),
+            }
+        );
+
+        closeProgressModal();
+        Toast.success('Financial data has been reset.');
+        await loadBackups(1);
+    }catch(error){
+        closeProgressModal();
+        Toast.error(
+            error?.message??
+            'Reset failed.'
+        );
+    }
+}
+
 
 async function initBackupPage(){
     if(
