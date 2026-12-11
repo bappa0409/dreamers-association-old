@@ -202,6 +202,40 @@ class NomineeController extends Controller
         ]);
     }
 
+    public function photo(Request $request, MemberNominee $nominee)
+    {
+        $user = $request->user();
+        $nominee->loadMissing('member');
+
+        abort_unless(
+            (int) ($nominee->member?->user_id) === (int) $user->id
+            || $user->hasPermission('Nominee.view'),
+            403,
+            'You are not allowed to view this photo.'
+        );
+
+        abort_unless($nominee->photo, 404);
+
+        $disk = null;
+        foreach (['local', 'public'] as $name) {
+            if (Storage::disk($name)->exists($nominee->photo)) {
+                $disk = $name;
+                break;
+            }
+        }
+
+        abort_unless($disk, 404);
+
+        return Storage::disk($disk)->response(
+            $nominee->photo,
+            basename($nominee->photo),
+            [
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ]
+        );
+    }
+
     public function show(MemberNominee $nominee)
     {
         return response()->json([

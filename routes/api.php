@@ -125,6 +125,7 @@ Route::middleware(['auth:sanctum','active','password.changed','throttle:api'])->
 
     Route::get('/members', [MemberController::class, 'index'])->middleware('permission:Member.view');
     Route::post('/members', [MemberController::class, 'store'])->middleware('permission:Member.create');
+    Route::get('/members/{member}/nid-document', [MemberController::class, 'nidDocument']);
     Route::get('/members/{member}', [MemberController::class, 'show'])->middleware('permission:Member.view');
     Route::put('/members/{member}', [MemberController::class, 'update'])->middleware('permission:Member.update');
     Route::patch('/members/{member}', [MemberController::class, 'update'])->middleware('permission:Member.update');
@@ -192,6 +193,7 @@ Route::middleware(['auth:sanctum','active','password.changed','throttle:api'])->
         Route::get('/options', [NomineeController::class, 'options'])->middleware('permission:Nominee.view');
         Route::get('/', [NomineeController::class, 'index'])->middleware('permission:Nominee.view');
         Route::post('/', [NomineeController::class, 'store'])->middleware('permission:Nominee.create');
+        Route::get('/{nominee}/photo', [NomineeController::class, 'photo']);
         Route::get('/{nominee}', [NomineeController::class, 'show'])->middleware('permission:Nominee.view');
         Route::put('/{nominee}', [NomineeController::class, 'update'])->middleware('permission:Nominee.update');
         Route::patch('/{nominee}', [NomineeController::class, 'update'])->middleware('permission:Nominee.update');

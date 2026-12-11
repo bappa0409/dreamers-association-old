@@ -56,9 +56,11 @@ class Member extends Model
 
     public function getNidDocumentUrlAttribute(): ?string
     {
-        return $this->nid_document
-            ? asset('storage/' . $this->nid_document)
-            : null;
+        if (!$this->nid_document || !$this->getKey()) {
+            return null;
+        }
+
+        return url('/api/members/'.$this->getKey().'/nid-document');
     }
 
     public function user(): BelongsTo

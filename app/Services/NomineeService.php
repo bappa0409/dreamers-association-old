@@ -27,7 +27,7 @@ class NomineeService
         $photoPath=$photo
             ?$photo->store(
                 "nominees/{$member->id}/photos",
-                'public'
+                'local'
             )
             :null;
 
@@ -118,7 +118,7 @@ class NomineeService
             });
         }catch(\Throwable $e){
             if($photoPath){
-                Storage::disk('public')->delete($photoPath);
+                Storage::disk('local')->delete($photoPath);
             }
 
             throw $e;
@@ -137,7 +137,7 @@ class NomineeService
         $newPhotoPath=$photo
             ?$photo->store(
                 "nominees/{$nominee->member_id}/photos",
-                'public'
+                'local'
             )
             :null;
 
@@ -300,7 +300,7 @@ class NomineeService
             });
         }catch(\Throwable $e){
             if($newPhotoPath){
-                Storage::disk('public')->delete($newPhotoPath);
+                Storage::disk('local')->delete($newPhotoPath);
             }
 
             throw $e;
@@ -309,10 +309,13 @@ class NomineeService
         if(
             $newPhotoPath&&
             $oldPhotoPath&&
-            $oldPhotoPath!==$newPhotoPath&&
-            Storage::disk('public')->exists($oldPhotoPath)
+            $oldPhotoPath!==$newPhotoPath
         ){
-            Storage::disk('public')->delete($oldPhotoPath);
+            foreach(['local','public'] as $disk){
+                if(Storage::disk($disk)->exists($oldPhotoPath)){
+                    Storage::disk($disk)->delete($oldPhotoPath);
+                }
+            }
         }
 
         return $this->freshNominee($nominee);
@@ -566,11 +569,12 @@ class NomineeService
                     }
                 }
 
-                if(
-                    $photoPath&&
-                    Storage::disk('public')->exists($photoPath)
-                ){
-                    Storage::disk('public')->delete($photoPath);
+                if($photoPath){
+                    foreach(['local','public'] as $disk){
+                        if(Storage::disk($disk)->exists($photoPath)){
+                            Storage::disk($disk)->delete($photoPath);
+                        }
+                    }
                 }
             });
 

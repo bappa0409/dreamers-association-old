@@ -47,7 +47,7 @@ class MemberService
             ) {
                 $storedNidDocument = $data['nid_document']->store(
                     'members/nid-documents',
-                    'public'
+                    'local'
                 );
 
                 $data['nid_document'] = $storedNidDocument;
@@ -143,11 +143,11 @@ class MemberService
 
             if (
                 $storedNidDocument &&
-                Storage::disk('public')->exists(
+                Storage::disk('local')->exists(
                     $storedNidDocument
                 )
             ) {
-                Storage::disk('public')->delete(
+                Storage::disk('local')->delete(
                     $storedNidDocument
                 );
             }

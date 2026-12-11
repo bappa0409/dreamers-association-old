@@ -115,6 +115,32 @@ class MemberController extends Controller
         ]);
     }
 
+    public function nidDocument(Request $request, Member $member)
+    {
+        $user = $request->user();
+
+        abort_unless(
+            (int) $member->user_id === (int) $user->id
+            || $user->hasPermission('Member.view'),
+            403,
+            'You are not allowed to view this identity document.'
+        );
+
+        abort_unless($member->nid_document, 404);
+
+        $disk = $this->privateOrLegacyPublicDisk($member->nid_document);
+        abort_unless($disk, 404);
+
+        return Storage::disk($disk)->response(
+            $member->nid_document,
+            basename($member->nid_document),
+            [
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ]
+        );
+    }
+
     public function show(Member $member)
     {
         return response()->json([
@@ -183,6 +209,13 @@ class MemberController extends Controller
                 Storage::disk('public')->delete($member->profile_photo);
             }
 
+            if (
+                $member?->nid_document &&
+                Storage::disk('local')->exists($member->nid_document)
+            ) {
+                Storage::disk('local')->delete($member->nid_document);
+            }
+
             throw $e;
         }
 
@@ -240,6 +273,21 @@ class MemberController extends Controller
                 'user.roles:id,name,display_name'
             ]),
         ]);
+    }
+
+    /**
+     * New uploads use the private disk. Files stored before the move still
+     * sit on the public disk until identity-files:move-private runs.
+     */
+    private function privateOrLegacyPublicDisk(string $path): ?string
+    {
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                return $disk;
+            }
+        }
+
+        return null;
     }
 
     public function destroy(Member $member)

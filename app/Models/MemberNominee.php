@@ -7,8 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
-
 class MemberNominee extends Model
 {
     use LogsActivity,SoftDeletes;
@@ -56,16 +54,15 @@ class MemberNominee extends Model
     ];
 
     /**
-     * Public URL for the nominee's photo (stored on the "public" disk,
-     * same convention as Member::profile_photo).
+     * Authorized download URL. The file itself is on the private disk.
      */
     public function getPhotoUrlAttribute(): ?string
     {
-        if(!$this->photo){
+        if(!$this->photo || !$this->getKey()){
             return null;
         }
 
-        return Storage::disk('public')->url($this->photo);
+        return url('/api/nominees/'.$this->getKey().'/photo');
     }
 
     public function member(): BelongsTo
