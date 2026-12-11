@@ -279,6 +279,27 @@ class MemberController extends Controller
      * New uploads use the private disk. Files stored before the move still
      * sit on the public disk until identity-files:move-private runs.
      */
+    private function memberDeleteBlockedReason(Member $member): ?string
+    {
+        if ($member->shares()->exists()) {
+            return 'Member has share purchase history and cannot be deleted.';
+        }
+
+        if ($member->loans()->exists()) {
+            return 'Member has loan records and cannot be deleted.';
+        }
+
+        if ($member->subscriptionPayments()->exists()) {
+            return 'Member has subscription payment history and cannot be deleted.';
+        }
+
+        if ($member->charges()->exists()) {
+            return 'Member has charge records and cannot be deleted.';
+        }
+
+        return null;
+    }
+
     private function privateOrLegacyPublicDisk(string $path): ?string
     {
         foreach (['local', 'public'] as $disk) {
@@ -296,6 +317,13 @@ class MemberController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Active members cannot be deleted. Suspend the member first.',
+            ], 422);
+        }
+
+        if ($reason = $this->memberDeleteBlockedReason($member)) {
+            return response()->json([
+                'success' => false,
+                'message' => $reason,
             ], 422);
         }
 

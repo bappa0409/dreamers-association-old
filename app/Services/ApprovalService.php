@@ -312,6 +312,14 @@ class ApprovalService
                 ]);
             }
 
+            if ((int) $approvalRequest->requested_by === (int) $userId) {
+                throw ValidationException::withMessages([
+                    'approval' => [
+                        'You cannot approve a request you submitted.',
+                    ],
+                ]);
+            }
+
             if ($currentStep->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'approval' => [

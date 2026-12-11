@@ -91,6 +91,26 @@ class TransactionTest extends FinanceTestCase
         $this->assertSame('posted', $transaction->fresh()->status);
     }
 
+    public function test_draft_journal_with_entries_cannot_be_deleted_while_lines_exist(): void
+    {
+        $transaction = TransactionFactory::new()->draft()->create();
+        $account = AccountFactory::new()->cash()->create();
+
+        TransactionEntryFactory::new()->debit(100)->create([
+            'transaction_id' => $transaction->id,
+            'account_id' => $account->id,
+        ]);
+
+        try {
+            $transaction->delete();
+            $this->fail('Deleting a journal with ledger lines should be blocked.');
+        } catch (\Throwable $e) {
+            $this->assertTrue(true);
+        }
+
+        $this->assertModelExists($transaction);
+    }
+
     public function test_posted_ledger_line_cannot_be_rewritten_or_deleted(): void
     {
         $transaction = TransactionFactory::new()->create();

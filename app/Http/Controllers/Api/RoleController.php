@@ -121,6 +121,12 @@ class RoleController extends Controller
             ]);
         }
 
+        if ($role->is_system && $validated['name'] !== $role->name) {
+            throw ValidationException::withMessages([
+                'name' => ['System role names cannot be changed.'],
+            ]);
+        }
+
         $this->assertCanGrant($request,$validated['permission_ids']??[],$role);
 
         DB::transaction(function()use($role,$validated){

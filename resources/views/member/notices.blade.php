@@ -1118,20 +1118,13 @@ function publishedDate(item){
 }
 
 function stripHtml(value){
-    const element=
-        document.createElement(
-            'div'
-        );
-
-    element.innerHTML=
-        String(
-            value??
-            ''
-        );
-
-    return element.textContent||
-        element.innerText||
-        '';
+    return String(
+        value??
+        ''
+    )
+        .replace(/<[^>]*>/g,' ')
+        .replace(/\s+/g,' ')
+        .trim();
 }
 
 function fileName(path){
