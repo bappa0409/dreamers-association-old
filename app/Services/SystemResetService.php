@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Account;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
@@ -50,15 +49,13 @@ class SystemResetService
         'lands',
         'welfare_requests',
         'welfare_fund_allocations',
-        'welfare_funds',
         'member_exits',
         'approval_requests',
         'number_sequences',
     ];
 
     public function __construct(
-        protected FinanceDashboardService $financeDashboardService,
-        protected MemberDashboardService $memberDashboardService
+        protected FinancialCacheInvalidator $financialCacheInvalidator
     ) {}
 
     /**
@@ -108,8 +105,6 @@ class SystemResetService
 
     public function forgetCaches(): void
     {
-        $this->financeDashboardService->forgetCache();
-        $this->memberDashboardService->forgetFinancialCache();
-        Cache::flush();
+        $this->financialCacheInvalidator->forgetFinancialReportCaches();
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature\Security;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\WelfareFund;
 use App\Services\AccountingService;
 use App\Services\SettingService;
 use Database\Factories\AccountFactory;
@@ -12,6 +13,7 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -66,6 +68,66 @@ class SystemResetTest extends TestCase
 
         $this->assertSame(0, Transaction::count());
         $this->assertEquals(0, (float) $cash->fresh()->opening_balance);
+    }
+
+    public function test_reset_rejects_non_reset_confirmation_values(): void
+    {
+        $analystRole = Role::where('name', 'system_analyst')->firstOrFail();
+        $analyst = User::factory()->create(['is_active' => true]);
+        $analyst->roles()->attach($analystRole->id);
+        Sanctum::actingAs($analyst);
+
+        foreach ([true, 1, '1'] as $invalid) {
+            $this->postJson('/api/system/reset', [
+                'confirm_reset' => $invalid,
+            ])->assertStatus(422);
+        }
+    }
+
+    public function test_reset_preserves_welfare_fund_master_data(): void
+    {
+        $analystRole = Role::where('name', 'system_analyst')->firstOrFail();
+        $analyst = User::factory()->create(['is_active' => true]);
+        $analyst->roles()->attach($analystRole->id);
+        Sanctum::actingAs($analyst);
+
+        $expense = AccountFactory::new()->create([
+            'type' => 'expense',
+            'sub_type' => 'misc',
+            'is_active' => true,
+        ]);
+
+        WelfareFund::query()->create([
+            'code' => 'WF-GENERAL',
+            'name' => 'General welfare',
+            'expense_account_id' => $expense->id,
+            'is_active' => true,
+        ]);
+
+        $this->postJson('/api/system/reset', [
+            'confirm_reset' => 'RESET',
+        ])->assertOk();
+
+        $this->assertSame(1, WelfareFund::count());
+        $this->assertSame('WF-GENERAL', WelfareFund::first()->code);
+    }
+
+    public function test_reset_does_not_flush_unrelated_cache_keys(): void
+    {
+        $analystRole = Role::where('name', 'system_analyst')->firstOrFail();
+        $analyst = User::factory()->create(['is_active' => true]);
+        $analyst->roles()->attach($analystRole->id);
+        Sanctum::actingAs($analyst);
+
+        Cache::put('unrelated:cache:entry', 'keep', 3600);
+        Cache::put('loan:statistics', 'stale', 3600);
+
+        $this->postJson('/api/system/reset', [
+            'confirm_reset' => 'RESET',
+        ])->assertOk();
+
+        $this->assertSame('keep', Cache::get('unrelated:cache:entry'));
+        $this->assertNull(Cache::get('loan:statistics'));
     }
 
     public function test_reset_is_blocked_when_disabled_in_settings(): void

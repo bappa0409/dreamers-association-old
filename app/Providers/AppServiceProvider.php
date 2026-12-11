@@ -33,6 +33,12 @@ class AppServiceProvider extends ServiceProvider
             )->by($request->user()?->id?:$request->ip());
         });
 
+        RateLimiter::for('destructive-finance',function(Request $request){
+            return Limit::perMinute(3)->by(
+                (string)($request->user()?->id ?: $request->ip())
+            );
+        });
+
         RateLimiter::for('login',function(Request $request){
             $attempts=5;
 

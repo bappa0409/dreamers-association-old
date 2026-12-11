@@ -78,11 +78,13 @@ return new class extends Migration
             Schema::hasTable('loans')
             && ! Schema::hasColumn('loans', 'outstanding_member_key')
         ) {
+            // Pending is excluded so multiple applications per member are allowed;
+            // see docs/FINANCE_POLICY_NOTES.md.
             DB::statement(
                 "ALTER TABLE loans
                 ADD COLUMN outstanding_member_key BIGINT UNSIGNED
                 GENERATED ALWAYS AS (
-                    IF(status IN ('pending','approved','active','overdue'), member_id, NULL)
+                    IF(status IN ('approved','active','overdue'), member_id, NULL)
                 ) STORED,
                 ADD UNIQUE INDEX loans_one_outstanding_member (outstanding_member_key)"
             );

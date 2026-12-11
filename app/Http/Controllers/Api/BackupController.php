@@ -77,6 +77,11 @@ class BackupController extends Controller
         }
     }
 
+    /**
+     * Restore from .sql: System Analyst role, backup_import_enabled setting,
+     * Backup.import permission, confirm_import phrase, maintenance mode,
+     * and pre-import safety backup. SQL substring scan is advisory only.
+     */
     public function import(Request $request)
     {
         if(!auth()->user()->isSystemAnalyst()){
@@ -95,7 +100,7 @@ class BackupController extends Controller
 
         $request->validate([
             'file' => 'required|file|max:512000',
-            'confirm_import' => ['required', Rule::in(['IMPORT', true, 1, '1'])],
+            'confirm_import' => ['required', 'string', Rule::in(['IMPORT'])],
         ]);
 
         $file = $request->file('file');

@@ -738,10 +738,12 @@ Route::middleware(['auth:sanctum','active','password.changed','throttle:api'])->
         Route::post('/', [BackupController::class, 'store'])->middleware('permission:Backup.create');
         Route::get('/{backup}/download', [BackupController::class, 'download'])->middleware('permission:Backup.view');
         Route::delete('/{backup}', [BackupController::class, 'destroy'])->middleware('permission:Backup.delete');
-        Route::post('/import', [BackupController::class, 'import'])->middleware('permission:Backup.import');
+        Route::post('/import', [BackupController::class, 'import'])
+            ->middleware(['permission:Backup.import', 'throttle:destructive-finance']);
     });
 
-    Route::post('/system/reset', [SystemResetController::class, 'store']);
+    Route::post('/system/reset', [SystemResetController::class, 'store'])
+        ->middleware('throttle:destructive-finance');
 
     /*
     |--------------------------------------------------------------------------

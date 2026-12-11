@@ -227,7 +227,7 @@ class SettingSeeder extends Seeder
                 'type'=>'boolean',
                 'options'=>null,
                 'group'=>'finance',
-                'description'=>'Allow negative account balance',
+                'description'=>'Teller cash payments only: when off, teller cannot pay out more than teller balance. Does not change AccountingService cash_balance_policy for other modules.',
                 'is_public'=>false,
             ],
             [
@@ -240,7 +240,7 @@ class SettingSeeder extends Seeder
                     'block',
                 ],
                 'group'=>'finance',
-                'description'=>'Cash/bank credit postings: allow, warn, or block negative balance',
+                'description'=>'All AccountingService journal posts on cash/bank credit lines: allow, warn, or block negative balance. Independent of allow_negative_balance (teller-only).',
                 'is_public'=>false,
             ],
             [

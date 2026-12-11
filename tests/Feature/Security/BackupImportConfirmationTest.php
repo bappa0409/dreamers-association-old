@@ -33,6 +33,21 @@ class BackupImportConfirmationTest extends FinanceTestCase
         ])->assertStatus(422);
     }
 
+    public function test_import_rejects_non_import_confirmation_values(): void
+    {
+        $this->actingAsAnalyst();
+        Storage::fake('local');
+
+        $file = UploadedFile::fake()->create('restore.sql', 10, 'application/sql');
+
+        foreach ([true, 1, '1'] as $invalid) {
+            $this->postJson('/api/backups/import', [
+                'file' => $file,
+                'confirm_import' => $invalid,
+            ])->assertStatus(422);
+        }
+    }
+
     public function test_import_releases_maintenance_mode_when_restore_fails(): void
     {
         Artisan::call('up');

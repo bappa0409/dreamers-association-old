@@ -36,7 +36,7 @@ class SystemResetController extends Controller
         }
 
         $request->validate([
-            'confirm_reset' => ['required', Rule::in(['RESET', true, 1, '1'])],
+            'confirm_reset' => ['required', 'string', Rule::in(['RESET'])],
         ]);
 
         $maintenanceStarted = false;
