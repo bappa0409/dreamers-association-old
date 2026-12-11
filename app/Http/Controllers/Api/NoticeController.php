@@ -106,7 +106,7 @@ class NoticeController extends Controller
 
         if($request->hasFile('attachment')){
             $attachmentPath=$request->file('attachment')
-                ->store('notices','public');
+                ->store('notices','local');
 
             if(!$attachmentPath){
                 throw new \RuntimeException('Notice attachment could not be stored.');
@@ -120,7 +120,7 @@ class NoticeController extends Controller
         try{
             $notice=$this->noticeService->create($validated);
         }catch(\Throwable $e){
-            $this->deletePublicFile($attachmentPath);
+            $this->deleteAttachmentFile($attachmentPath);
             throw $e;
         }
 
@@ -177,7 +177,7 @@ class NoticeController extends Controller
 
         if($request->hasFile('attachment')){
             $newAttachment=$request->file('attachment')
-                ->store('notices','public');
+                ->store('notices','local');
 
             if(!$newAttachment){
                 throw new \RuntimeException('Notice attachment could not be stored.');
@@ -192,12 +192,12 @@ class NoticeController extends Controller
                 $validated
             );
         }catch(\Throwable $e){
-            $this->deletePublicFile($newAttachment);
+            $this->deleteAttachmentFile($newAttachment);
             throw $e;
         }
 
         if($newAttachment&&$oldAttachment!==$newAttachment){
-            $this->deletePublicFile($oldAttachment);
+            $this->deleteAttachmentFile($oldAttachment);
         }
 
         return response()->json([
@@ -214,6 +214,31 @@ class NoticeController extends Controller
         return response()->json([
             'success'=>true,
             'message'=>'Notice deleted successfully.'
+        ]);
+    }
+
+    public function attachment(Request $request, Notice $notice)
+    {
+        abort_unless(
+            $this->canDownloadAttachment($request, $notice),
+            403
+        );
+
+        $path = $notice->getRawOriginal('attachment');
+
+        if (! is_string($path) || $path === '') {
+            abort(404);
+        }
+
+        $disk = $this->attachmentDisk($path);
+
+        if (! $disk) {
+            abort(404);
+        }
+
+        return Storage::disk($disk)->download($path, basename($path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 
@@ -404,20 +429,57 @@ class NoticeController extends Controller
         return true;
     }
 
-    protected function deletePublicFile(?string $path): void
+    protected function canDownloadAttachment(
+        Request $request,
+        Notice $notice
+    ): bool {
+        $user = $request->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->hasPermission('Notice.view') || $user->isSystemAnalyst()) {
+            return true;
+        }
+
+        if (! $user->member || $user->member->status !== 'active') {
+            return false;
+        }
+
+        return Notice::query()
+            ->visible()
+            ->whereKey($notice->id)
+            ->exists();
+    }
+
+    protected function attachmentDisk(string $path): ?string
     {
-        if(!$path){
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                return $disk;
+            }
+        }
+
+        return null;
+    }
+
+    protected function deleteAttachmentFile(?string $path): void
+    {
+        if (! $path) {
             return;
         }
 
-        try{
-            $disk=Storage::disk('public');
+        foreach (['local', 'public'] as $diskName) {
+            try {
+                $disk = Storage::disk($diskName);
 
-            if($disk->exists($path)){
-                $disk->delete($path);
+                if ($disk->exists($path)) {
+                    $disk->delete($path);
+                }
+            } catch (\Throwable $e) {
+                report($e);
             }
-        }catch(\Throwable $e){
-            report($e);
         }
     }
 }

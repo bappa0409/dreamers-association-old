@@ -3,7 +3,7 @@
 **Branch:** `audit/financial-security-2026-12-11`  
 **Report date:** 2026-12-11  
 **Scope:** Double-entry accounting, Sanctum API, admin Blade UI, members portal  
-**Test baseline:** PHPUnit on SQLite `:memory:` — **159 tests, 481 assertions** on this branch  
+**Test baseline:** PHPUnit on SQLite `:memory:` — **160 tests, 486 assertions** on this branch  
 **Local DB reviewed:** MariaDB 10.4.28 schema (empty data at audit start)
 
 ---
@@ -43,7 +43,7 @@ This audit mapped ~500 routes, 71 models, and core money flows, documented findi
 
 ### Files & privacy
 
-- **F3** — Member NID and nominee photos on **private** disk + authorized download routes; `identity-files:move-private` command (`8319c79`). **Notice attachments and profile photos remain public** by product choice.
+- **F3** — Member NID, nominee photos, and **notice attachments** on **private** disk + authorized download; `identity-files:move-private` moves all three (`8319c79` + follow-up). **Profile photos remain public** (lower sensitivity).
 
 ### Access control & data exposure
 
@@ -97,7 +97,7 @@ a4e57f6  AUDIT_FINDINGS.md
 | Auto-post when no approval workflow | Documented product behaviour in `ApprovalService` |
 | Max future `transaction_date` | No owner limit provided |
 | F15 DB partial uniques | Needs production MariaDB concurrency test |
-| F3 notice attachments public | Lower sensitivity; separate decision |
+| Member profile photos public | Lower sensitivity; optional future hardening |
 
 ---
 
@@ -106,7 +106,7 @@ a4e57f6  AUDIT_FINDINGS.md
 | ID | Severity | Summary |
 |----|----------|---------|
 | Phase 4 | — | Before/after timing on reports, ledger lists, member dashboards |
-| F3 | HIGH partial | Optional: move notice attachments to private disk |
+| F3 | HIGH | **Done** for NID, nominees, notice attachments; profile photos optional |
 | F15 | MEDIUM | MariaDB concurrency uniques shipped in migration `2026_12_11_000006` — validate on staging data (duplicate references / twin actives) before production |
 | F21 | LOW | **Done** — removed unrouted `AuthController::register` |
 | F23 | LOW | **Done** — legacy `subscriptions:generate` / `subscriptions:process` delegate to scheduled commands |

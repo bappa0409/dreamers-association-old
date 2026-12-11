@@ -18,6 +18,15 @@ class Notice extends Model
         'publish_at','expires_at','attachment','created_by'
     ];
 
+    protected $hidden=[
+        'attachment',
+    ];
+
+    protected $appends=[
+        'attachment_url',
+        'has_attachment',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -30,6 +39,20 @@ class Notice extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class,'created_by');
+    }
+
+    public function getHasAttachmentAttribute(): bool
+    {
+        return ! empty($this->attributes['attachment'] ?? null);
+    }
+
+    public function getAttachmentUrlAttribute(): ?string
+    {
+        if (! $this->has_attachment) {
+            return null;
+        }
+
+        return url('/api/notices/'.$this->id.'/attachment');
     }
 
     public function scopeVisible($query)

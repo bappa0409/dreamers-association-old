@@ -770,11 +770,8 @@ window.openNoticeModal=function(id){
     }
 
     const attachmentUrl=
-        item.attachment
-            ?`/storage/${String(
-                item.attachment
-            ).replace(/^\/+/,'')}`
-            :null;
+        item.attachment_url??
+        null;
 
     const priority=
         item.priority??

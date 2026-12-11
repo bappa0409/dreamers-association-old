@@ -447,6 +447,8 @@ Route::middleware(['auth:sanctum','active','password.changed','throttle:api'])->
     |--------------------------------------------------------------------------
     */
 
+    Route::get('/notices/{notice}/attachment', [NoticeController::class, 'attachment']);
+
     Route::prefix('notices')->group(function () {
         Route::get('/', [NoticeController::class, 'index'])->middleware('permission:Notice.view');
         Route::post('/', [NoticeController::class, 'store'])->middleware('permission:Notice.create');

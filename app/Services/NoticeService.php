@@ -30,15 +30,17 @@ class NoticeService
 
         $notice->delete();
 
-        if($attachment){
-            try{
-                $disk=Storage::disk('public');
+        if ($attachment) {
+            foreach (['local', 'public'] as $diskName) {
+                try {
+                    $disk = Storage::disk($diskName);
 
-                if($disk->exists($attachment)){
-                    $disk->delete($attachment);
+                    if ($disk->exists($attachment)) {
+                        $disk->delete($attachment);
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
                 }
-            }catch(\Throwable $e){
-                report($e);
             }
         }
 

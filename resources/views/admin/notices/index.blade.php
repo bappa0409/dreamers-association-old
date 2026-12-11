@@ -395,7 +395,7 @@ function renderNotices(){
                 <p class="mt-1 truncate text-[11px] text-slate-500" title="${AdminUI.escapeHtml(stripHtml(item.content))}">
                     ${AdminUI.escapeHtml(stripHtml(item.content))}
                 </p>
-                ${item.attachment?`
+                ${item.has_attachment?`
                     <p class="mt-1.5 flex items-center gap-1 text-[10px] text-indigo-500">
                         <i class="bi bi-paperclip"></i>
                         Attachment
@@ -506,7 +506,7 @@ window.openNoticeModal=function(notice=null){
         setDateTimePicker(el.publishAt,notice.publish_at);
         setDateTimePicker(el.expiresAt,notice.expires_at);
 
-        if(notice.attachment)el.attachmentName.innerText='Existing attachment';
+        if(notice.has_attachment)el.attachmentName.innerText='Existing attachment';
     }else{
         el.isPublished.checked=false;
         setDateTimePicker(el.publishAt,null);

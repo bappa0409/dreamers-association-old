@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Member;
 use App\Models\MemberNominee;
+use App\Models\Notice;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,7 +16,7 @@ class MovePrivateIdentityFiles extends Command
 {
     protected $signature = 'identity-files:move-private';
 
-    protected $description = 'Move member NID documents and nominee photos onto the private disk';
+    protected $description = 'Move member NID documents, nominee photos, and notice attachments onto the private disk';
 
     public function handle(): int
     {
@@ -41,6 +42,14 @@ class MovePrivateIdentityFiles extends Command
                     $this->move($nominee->photo, 'nominee '.$nominee->id.' photo', $moved, $already, $missing, $conflicts);
                 });
         }
+
+        Notice::query()
+            ->whereNotNull('attachment')
+            ->where('attachment', '!=', '')
+            ->orderBy('id')
+            ->each(function (Notice $notice) use (&$moved, &$already, &$missing, &$conflicts) {
+                $this->move($notice->attachment, 'notice '.$notice->id.' attachment', $moved, $already, $missing, $conflicts);
+            });
 
         $this->info("Moved {$moved}, already private {$already}, missing {$missing}, size conflicts {$conflicts}.");
 
