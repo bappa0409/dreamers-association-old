@@ -426,9 +426,30 @@ class TourService
                 ]);
             }
 
+            $clientKey=isset($data['idempotency_key'])
+                ?trim((string)$data['idempotency_key'])
+                :'';
+
+            if($clientKey!==''){
+                $existing=TourExpense::query()
+                    ->where('tour_id',$tour->id)
+                    ->where('idempotency_key',$clientKey)
+                    ->first();
+
+                if($existing){
+                    return $existing->fresh([
+                        'expenseAccount',
+                        'paymentAccount',
+                        'financeTransaction.entries.account',
+                        'creator',
+                    ]);
+                }
+            }
+
             $expense=TourExpense::create([
                 'tour_id'=>$tour->id,
                 'expense_no'=>$this->generateExpenseNo(),
+                'idempotency_key'=>$clientKey!==''?$clientKey:null,
                 'category'=>$data['category'],
                 'expense_account_id'=>$expenseAccount->id,
                 'payment_account_id'=>$paymentAccount->id,
@@ -450,6 +471,9 @@ class TourService
                 'reference_id'=>$expense->id,
                 'description'=>"Tour expense {$expense->expense_no} - {$tour->title}",
                 'user_id'=>$userId??auth()->id(),
+                'idempotency_key'=>$clientKey!==''
+                    ?"tour-expense:{$tour->id}:{$clientKey}"
+                    :"tour-expense:post:{$expense->id}",
                 'entries'=>[
                     [
                         'account_id'=>$expenseAccount->id,

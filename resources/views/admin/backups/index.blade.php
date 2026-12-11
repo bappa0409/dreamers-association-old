@@ -991,6 +991,11 @@ async function startImport(file){
         file
     );
 
+    formData.append(
+        'confirm_import',
+        'IMPORT'
+    );
+
 
     try{
         await api(

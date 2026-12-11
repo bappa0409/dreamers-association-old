@@ -24,7 +24,8 @@ class MeetingExpenseController extends Controller
             'expense_date'=>'required|date',
             'payee'=>'nullable|string|max:255',
             'reference_no'=>'nullable|string|max:150',
-            'description'=>'nullable|string|max:5000'
+            'description'=>'nullable|string|max:5000',
+            'idempotency_key'=>'nullable|string|max:100',
         ]);
 
         return response()->json([

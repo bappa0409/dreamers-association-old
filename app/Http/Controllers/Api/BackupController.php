@@ -7,8 +7,10 @@ use App\Models\Backup;
 use App\Services\ActivityLogService;
 use App\Services\BackupService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class BackupController extends Controller
@@ -92,7 +94,8 @@ class BackupController extends Controller
         }
 
         $request->validate([
-            'file' => 'required|file|max:512000'
+            'file' => 'required|file|max:512000',
+            'confirm_import' => ['required', Rule::in(['IMPORT', true, 1, '1'])],
         ]);
 
         $file = $request->file('file');
@@ -119,7 +122,14 @@ class BackupController extends Controller
 
         $absolutePath = Storage::disk('local')->path($tempPath);
 
+        $maintenanceStarted = false;
+
         try {
+            if (! app()->isDownForMaintenance()) {
+                Artisan::call('down', ['--retry' => 60]);
+                $maintenanceStarted = true;
+            }
+
             $safetyBackup = $this->backupService->run('pre_import');
 
             $this->activityLogService->log(
@@ -154,6 +164,9 @@ class BackupController extends Controller
                 'message' => $this->backupErrorMessage('Import failed.', $e),
             ], 500);
         } finally {
+            if ($maintenanceStarted && app()->isDownForMaintenance()) {
+                Artisan::call('up');
+            }
             if (Storage::disk('local')->exists($tempPath)) {
                 Storage::disk('local')->delete($tempPath);
             }

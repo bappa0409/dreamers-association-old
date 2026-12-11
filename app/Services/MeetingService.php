@@ -867,9 +867,30 @@ class MeetingService
                 ]);
             }
 
+            $clientKey=isset($data['idempotency_key'])
+                ?trim((string)$data['idempotency_key'])
+                :'';
+
+            if($clientKey!==''){
+                $existing=MeetingExpense::query()
+                    ->where('meeting_id',$meeting->id)
+                    ->where('idempotency_key',$clientKey)
+                    ->first();
+
+                if($existing){
+                    return $existing->fresh([
+                        'expenseAccount',
+                        'paymentAccount',
+                        'financeTransaction.entries.account',
+                        'creator',
+                    ]);
+                }
+            }
+
             $expense=MeetingExpense::create([
                 'meeting_id'=>$meeting->id,
                 'expense_no'=>$this->generateExpenseNo(),
+                'idempotency_key'=>$clientKey!==''?$clientKey:null,
                 'category'=>$data['category'],
                 'expense_account_id'=>$expenseAccount->id,
                 'payment_account_id'=>$paymentAccount->id,
@@ -892,6 +913,9 @@ class MeetingService
                 'reference_id'=>$expense->id,
                 'description'=>"Meeting expense {$expense->expense_no} - {$meeting->title}",
                 'user_id'=>$userId??auth()->id(),
+                'idempotency_key'=>$clientKey!==''
+                    ?"meeting-expense:{$meeting->id}:{$clientKey}"
+                    :"meeting-expense:post:{$expense->id}",
                 'entries'=>[
                     [
                         'account_id'=>$expenseAccount->id,

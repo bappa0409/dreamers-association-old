@@ -15,7 +15,7 @@ class TourExpense extends Model
     protected string $activityLogLabelColumn='expense_no';
 
     protected $fillable=[
-        'tour_id','expense_no','category','expense_account_id','payment_account_id',
+        'tour_id','expense_no','idempotency_key','category','expense_account_id','payment_account_id',
         'amount','expense_date','payee','reference_no','description','status',
         'finance_transaction_id','created_by'
     ];
