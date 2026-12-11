@@ -9,6 +9,7 @@ use App\Http\Middleware\MemberMiddleware;
 use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\ForcePasswordChange;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\EnsurePasswordChanged;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'member'=>MemberMiddleware::class,
             'maintenance'=>CheckMaintenanceMode::class,
             'active'=>EnsureUserIsActive::class,
+            'password.changed'=>EnsurePasswordChanged::class,
         ]);
 
         $middleware->web(append:[

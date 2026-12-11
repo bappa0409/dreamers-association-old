@@ -70,7 +70,7 @@ class MemberService
                     'name' => $data['name'],
                     'email' => $data['email'],
                     'mobile' => $data['mobile'] ?? null,
-                    'password' => Hash::make($data['email']),
+                    'password' => Hash::make(Str::random(64)),
                     'password_setup_token' => null,
                     'password_setup_expires_at' => null,
                     'must_change_password' => true,

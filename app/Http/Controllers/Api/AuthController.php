@@ -187,6 +187,43 @@ class AuthController extends Controller
 
 
     /**
+     * Change the authenticated user's password.
+     * Allowed while must_change_password is set, so a new member can
+     * get off the email-as-password (or setup) credential.
+     */
+    public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+        ]);
+
+        $user = $request->user();
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['The current password is incorrect.'],
+            ]);
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+            'must_change_password' => false,
+        ]);
+
+        $current = $user->currentAccessToken();
+        if ($current && method_exists($current, 'getKey') && $current->getKey()) {
+            $user->tokens()->whereKeyNot($current->getKey())->delete();
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password changed successfully.',
+            'data' => $this->authService->userData($user->fresh()),
+        ]);
+    }
+
+    /**
      * Logout authenticated user.
      */
     public function logout(Request $request)

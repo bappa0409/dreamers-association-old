@@ -211,6 +211,7 @@ class AuthService
             'email' => $user->email,
             'mobile' => $user->mobile,
             'is_active' => (bool) $user->is_active,
+            'must_change_password' => (bool) $user->must_change_password,
             'member' => $user->member,
             'roles' => $user->roles
                 ->map(function ($role) {
