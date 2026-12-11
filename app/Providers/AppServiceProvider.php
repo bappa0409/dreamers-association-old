@@ -24,6 +24,15 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // General API limiter: keyed per authenticated user (falls back to IP).
+        // Generous enough for dashboard pages that fan out many calls, but it
+        // stops scripted abuse / runaway clients.
+        RateLimiter::for('api',function(Request $request){
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(
+                (int)env('API_RATE_LIMIT',240)
+            )->by($request->user()?->id?:$request->ip());
+        });
+
         RateLimiter::for('login',function(Request $request){
             $attempts=5;
 

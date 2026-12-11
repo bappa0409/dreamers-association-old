@@ -86,6 +86,8 @@ class UserController extends Controller
 
     public function update(Request $request,User $user)
     {
+        abort_unless(auth()->user()->canManageUser($user),403,'Only a System Analyst can change a System Analyst account.');
+
         $validated=$request->validate([
             'name'=>'required|string|max:150',
             'email'=>[
@@ -117,6 +119,8 @@ class UserController extends Controller
 
     public function toggleStatus(User $user)
     {
+        abort_unless(auth()->user()->canManageUser($user),403,'Only a System Analyst can change a System Analyst account.');
+
         if($user->id===auth()->id()){
             return response()->json([
                 'success'=>false,
@@ -139,6 +143,8 @@ class UserController extends Controller
 
     public function resetPassword(Request $request,User $user)
     {
+        abort_unless(auth()->user()->canManageUser($user),403,'Only a System Analyst can change a System Analyst account.');
+
         $validated=$request->validate([
             'password'=>'required|string|min:8|confirmed'
         ]);
@@ -157,6 +163,8 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        abort_unless(auth()->user()->canManageUser($user),403,'Only a System Analyst can change a System Analyst account.');
+
         if($user->id===auth()->id()){
             return response()->json([
                 'success'=>false,

@@ -91,18 +91,42 @@ class Loan extends Model
         return $this->hasMany(LoanRepayment::class);
     }
 
-    public function getPaidPrincipalAttribute(): float
+    public function getPaidPrincipalAttribute($value=null): float
     {
+        // Use the eager withSum() aggregate when the query loaded one;
+        // otherwise fall back to a single SUM query.
+        // withSum() yields NULL for a loan with no repayments, so test for
+        // the loaded attribute itself rather than a non-null value.
+        if(array_key_exists('paid_principal',$this->attributes)){
+            return round((float)($value??0),2);
+        }
+
         return round((float)$this->repayments()->sum('principal_amount'),2);
     }
 
-    public function getPaidInterestAttribute(): float
+    public function getPaidInterestAttribute($value=null): float
     {
+        // Use the eager withSum() aggregate when the query loaded one;
+        // otherwise fall back to a single SUM query.
+        // withSum() yields NULL for a loan with no repayments, so test for
+        // the loaded attribute itself rather than a non-null value.
+        if(array_key_exists('paid_interest',$this->attributes)){
+            return round((float)($value??0),2);
+        }
+
         return round((float)$this->repayments()->sum('interest_amount'),2);
     }
 
-    public function getPaidTotalAttribute(): float
+    public function getPaidTotalAttribute($value=null): float
     {
+        // Use the eager withSum() aggregate when the query loaded one;
+        // otherwise fall back to a single SUM query.
+        // withSum() yields NULL for a loan with no repayments, so test for
+        // the loaded attribute itself rather than a non-null value.
+        if(array_key_exists('paid_total',$this->attributes)){
+            return round((float)($value??0),2);
+        }
+
         return round((float)$this->repayments()->sum('total_amount'),2);
     }
 

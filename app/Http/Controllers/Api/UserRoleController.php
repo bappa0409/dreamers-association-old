@@ -79,6 +79,25 @@ class UserRoleController extends Controller
             'role_ids.*'=>'required|integer|distinct|exists:roles,id'
         ]);
 
+        $actor=$request->user();
+
+        if(!$actor->canManageUser($user)){
+            abort(403,'Only a System Analyst can change a System Analyst account.');
+        }
+
+        $currentIds=$user->roles()->pluck('roles.id')->map(fn($id)=>(int)$id)->all();
+        $requestedIds=array_map('intval',$validated['role_ids']);
+        $changedIds=array_values(array_unique(array_merge(
+            array_diff($requestedIds,$currentIds),
+            array_diff($currentIds,$requestedIds)
+        )));
+
+        foreach(Role::with('permissions:id,name')->whereIn('id',$changedIds)->get() as $changedRole){
+            if(!$actor->canGrantRole($changedRole)){
+                abort(403,"You are not allowed to assign or remove the '{$changedRole->display_name}' role because it carries access you do not hold yourself.");
+            }
+        }
+
         if($user->id===auth()->id()){
             $systemAnalystRole=Role::where('name','system_analyst')->first();
 

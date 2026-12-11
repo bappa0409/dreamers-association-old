@@ -372,6 +372,13 @@ class MemberController extends Controller
 
         $role = Role::findOrFail($validated['role_id']);
 
+        if (
+            !$request->user()->canManageUser($member->user) ||
+            !$request->user()->canGrantRole($role)
+        ) {
+            abort(403, 'You are not allowed to assign this role.');
+        }
+
         DB::transaction(function () use ($member, $role) {
             $member->user->assignRole($role);
 
@@ -415,6 +422,13 @@ class MemberController extends Controller
                 'success' => false,
                 'message' => 'The default Member role cannot be removed.',
             ], 422);
+        }
+
+        if (
+            !$request->user()->canManageUser($member->user) ||
+            !$request->user()->canGrantRole($role)
+        ) {
+            abort(403, 'You are not allowed to remove this role.');
         }
 
         if ($role->name === 'system_analyst' && $member->user->id === auth()->id()) {

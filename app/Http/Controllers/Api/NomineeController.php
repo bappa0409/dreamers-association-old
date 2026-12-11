@@ -182,8 +182,18 @@ class NomineeController extends Controller
         ]);
     }
 
-    public function memberSummary(Member $member)
+    public function memberSummary(Request $request,Member $member)
     {
+        $user=$request->user();
+
+        // A member may read their own summary; anyone else needs Nominee.view.
+        abort_unless(
+            (int)$member->user_id===(int)$user->id||
+            $user->hasPermission('Nominee.view'),
+            403,
+            'You are not allowed to view this member\'s nominee summary.'
+        );
+
         return response()->json([
             'success'=>true,
             'data'=>$this->nomineeService->summary(

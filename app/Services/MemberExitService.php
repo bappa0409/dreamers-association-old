@@ -874,6 +874,12 @@ class MemberExitService
                         'is_active'=>false,
                         'updated_at'=>now(),
                     ]);
+
+                // Direct UPDATE bypasses model events, so revoke API tokens here.
+                DB::table('personal_access_tokens')
+                    ->where('tokenable_type',\App\Models\User::class)
+                    ->where('tokenable_id',$member->user_id)
+                    ->delete();
             }
 
             /*

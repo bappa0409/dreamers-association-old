@@ -15,9 +15,17 @@ if(!function_exists('app_round')){
         $value=(float)($value??0);
         $factor=10**$precision;
 
+        /*
+         * Directional rounding must never move an amount that is already
+         * exact to $precision decimals. Float multiplication introduces
+         * binary noise (1050.10*100 = 105009.99999999999), which floor()/ceil()
+         * would turn into a wrong cent, so the scaled value is normalised first.
+         */
+        $scaled=round($value*$factor,6);
+
         return match(setting('rounding_mode','nearest')){
-            'up'=>ceil($value*$factor)/$factor,
-            'down'=>floor($value*$factor)/$factor,
+            'up'=>ceil($scaled)/$factor,
+            'down'=>floor($scaled)/$factor,
             default=>round($value,$precision),
         };
     }

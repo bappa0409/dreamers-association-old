@@ -11,6 +11,33 @@ use Illuminate\Validation\ValidationException;
 
 class TellerService
 {
+    /**
+     * Accounts the application posts to automatically (dues, fines, loans,
+     * shares, land, depreciation...). A teller must never post to them by
+     * hand: doing so desyncs the ledger from member dues/loan/share records.
+     */
+    public const SYSTEM_CONTROLLED_SUB_TYPES=[
+        'receivable',
+        'member_loan_receivable',
+        'member_charge',
+        'subscription_income',
+        'fine_income',
+        'loan_interest_income',
+        'membership',
+        'member_equity',
+        'retained_earnings',
+        'investment',
+        'investment_income',
+        'land_asset',
+        'gain_on_land_sale',
+        'loss_on_land_sale',
+        'land_selling_expense',
+        'fixed_asset',
+        'accumulated_depreciation',
+        'asset_disposal_gain',
+        'asset_disposal_loss',
+    ];
+
     public function __construct(
         protected AccountingService $accountingService,
         protected NumberSequenceService $numberSequenceService
@@ -25,6 +52,12 @@ class TellerService
             $tellerId
         ){
             $this->lockTeller($tellerId);
+
+            $idempotencyKey=$this->replayKey($tellerId,$data);
+
+            if($replay=$this->findReplay($idempotencyKey)){
+                return $replay;
+            }
 
             $this->ensureDayOpen(
                 $tellerId,
@@ -54,6 +87,8 @@ class TellerService
                     ->toDateString(),
 
                 'type'=>'teller_receive',
+
+                ...($idempotencyKey?['idempotency_key'=>$idempotencyKey]:[]),
 
                 'source_module'=>'teller',
 
@@ -110,6 +145,12 @@ class TellerService
 
             $this->lockTeller($tellerId);
 
+            $idempotencyKey=$this->replayKey($tellerId,$data);
+
+            if($replay=$this->findReplay($idempotencyKey)){
+                return $replay;
+            }
+
             $this->ensureDayOpen(
                 $tellerId,
                 $date
@@ -154,6 +195,8 @@ class TellerService
                     ->toDateString(),
 
                 'type'=>'teller_payment',
+
+                ...($idempotencyKey?['idempotency_key'=>$idempotencyKey]:[]),
 
                 'source_module'=>'teller',
 
@@ -457,12 +500,19 @@ class TellerService
                     'equity'
                 ]
             )
+            ->where(function($q){
+                $q->whereNull('sub_type')
+                    ->orWhereNotIn(
+                        'sub_type',
+                        self::SYSTEM_CONTROLLED_SUB_TYPES
+                    );
+            })
             ->first();
 
         if(!$account){
             throw ValidationException::withMessages([
                 'counter_account_id'=>[
-                    'Select a valid active receive account.'
+                    'Select a valid active receive account. System-controlled accounts (dues, loans, shares, fines) cannot be used for manual teller entries.'
                 ]
             ]);
         }
@@ -493,12 +543,19 @@ class TellerService
                         'cash'
                     );
             })
+            ->where(function($q){
+                $q->whereNull('sub_type')
+                    ->orWhereNotIn(
+                        'sub_type',
+                        self::SYSTEM_CONTROLLED_SUB_TYPES
+                    );
+            })
             ->first();
 
         if(!$account){
             throw ValidationException::withMessages([
                 'counter_account_id'=>[
-                    'Select a valid active payment account.'
+                    'Select a valid active payment account. System-controlled accounts (dues, loans, shares, fines) cannot be used for manual teller entries.'
                 ]
             ]);
         }
@@ -546,6 +603,30 @@ class TellerService
                 ]
             ]);
         }
+    }
+
+    protected function replayKey(int $tellerId,array $data): ?string
+    {
+        $key=trim((string)($data['idempotency_key']??''));
+
+        return $key===''?null:"teller:{$tellerId}:{$key}";
+    }
+
+    protected function findReplay(?string $key): ?TellerTransaction
+    {
+        if(!$key){
+            return null;
+        }
+
+        $journal=\App\Models\Transaction::where('idempotency_key',$key)->first();
+
+        if(!$journal){
+            return null;
+        }
+
+        $existing=TellerTransaction::where('finance_transaction_id',$journal->id)->first();
+
+        return $existing?$this->freshTransaction($existing):null;
     }
 
     protected function freshTransaction(

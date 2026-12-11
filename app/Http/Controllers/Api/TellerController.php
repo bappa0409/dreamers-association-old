@@ -40,6 +40,11 @@ class TellerController extends Controller
                 'numeric',
                 'min:0.01'
             ],
+            'idempotency_key'=>[
+                'nullable',
+                'string',
+                'max:80'
+            ],
             'purpose'=>[
                 'nullable',
                 'string',
@@ -89,6 +94,11 @@ class TellerController extends Controller
                 'required',
                 'numeric',
                 'min:0.01'
+            ],
+            'idempotency_key'=>[
+                'nullable',
+                'string',
+                'max:80'
             ],
             'purpose'=>[
                 'nullable',

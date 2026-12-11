@@ -62,6 +62,8 @@ class RoleController extends Controller
             'permission_ids.*'=>'integer|exists:permissions,id',
         ]);
 
+        $this->assertCanGrant($request,$validated['permission_ids']??[]);
+
         $role=DB::transaction(function()use($validated){
             $role=Role::create([
                 'name'=>$validated['name'],
@@ -118,6 +120,8 @@ class RoleController extends Controller
                 'role'=>['System Analyst role cannot be modified.'],
             ]);
         }
+
+        $this->assertCanGrant($request,$validated['permission_ids']??[],$role);
 
         DB::transaction(function()use($role,$validated){
             $role->update([
@@ -182,6 +186,8 @@ class RoleController extends Controller
             ],422);
         }
 
+        $this->assertCanGrant($request,$validated['permission_ids'],$role);
+
         DB::transaction(function()use($role,$validated){
             $role->permissions()->sync($validated['permission_ids']);
             $this->forgetRoleCaches($role);
@@ -207,5 +213,34 @@ class RoleController extends Controller
                     Cache::forget("rbac:user:{$user->id}:permissions");
                 }
             });
+    }
+
+    /**
+     * A user may only add permissions they hold themselves (System Analyst exempt).
+     * Removing permissions is always allowed.
+     */
+    protected function assertCanGrant(Request $request,array $permissionIds,?Role $role=null): void
+    {
+        $actor=$request->user();
+
+        if($actor->isSystemAnalyst()){
+            return;
+        }
+
+        $existing=$role
+            ?$role->permissions()->pluck('permissions.id')->map(fn($id)=>(int)$id)->all()
+            :[];
+
+        $added=array_values(array_diff(array_map('intval',$permissionIds),$existing));
+
+        if(empty($added)){
+            return;
+        }
+
+        $names=\App\Models\Permission::whereIn('id',$added)->pluck('name')->all();
+
+        if(!$actor->canGrantPermissions($names)){
+            abort(403,'You cannot grant permissions that you do not hold yourself.');
+        }
     }
 }

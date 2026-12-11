@@ -95,6 +95,16 @@ class User extends Authenticatable
     |--------------------------------------------------------------------------
     */
 
+    protected static function booted(): void
+    {
+        // Deactivating an account must immediately end every API session.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('is_active') && !$user->is_active) {
+                $user->tokens()->delete();
+            }
+        });
+    }
+
     public function hasRole(string $role): bool
     {
         return in_array(
@@ -173,6 +183,54 @@ class User extends Authenticatable
         return $this->hasRole(
             'system_analyst'
         );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Privilege delegation guards
+    |--------------------------------------------------------------------------
+    | Nobody may hand out more access than they hold themselves. Only a
+    | System Analyst may touch a System Analyst account or grant that role.
+    */
+
+    public function canManageUser(User $target): bool
+    {
+        return $this->isSystemAnalyst()
+            || !$target->isSystemAnalyst();
+    }
+
+    public function canGrantRole(Role $role): bool
+    {
+        if ($this->isSystemAnalyst()) {
+            return true;
+        }
+
+        if ($role->name === 'system_analyst') {
+            return false;
+        }
+
+        return $this->canGrantPermissions(
+            $role->permissions()->pluck('permissions.name')->all()
+        );
+    }
+
+    /**
+     * @param array<int,string> $permissionNames
+     */
+    public function canGrantPermissions(array $permissionNames): bool
+    {
+        if ($this->isSystemAnalyst()) {
+            return true;
+        }
+
+        foreach ($permissionNames as $name) {
+            if (!$this->hasPermission($name)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
 

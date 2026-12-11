@@ -105,6 +105,8 @@ class TellerManagementController extends Controller
 
     public function toggleStatus(User $user)
     {
+        abort_unless(auth()->user()->canManageUser($user),403,'Only a System Analyst can change a System Analyst account.');
+
         if(!$user->hasRole('teller')){
             return response()->json([
                 'message'=>
