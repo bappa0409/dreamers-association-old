@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Models\Account;
 use App\Models\Transaction;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class AccountingService
@@ -43,8 +46,18 @@ class AccountingService
                     $data['entries']??[]
                 );
 
-                $this->validateAccounts(
+                $accounts=$this->validateAccounts(
                     $entries
+                );
+
+                $this->assertTransactionDateAllowed(
+                    $data['transaction_date']
+                        ??now()->toDateString()
+                );
+
+                $this->assertCashBalancePolicy(
+                    $entries,
+                    $accounts
                 );
 
                 $userId=$data['user_id']
@@ -143,6 +156,11 @@ class AccountingService
                 $entries
             );
 
+            $this->assertTransactionDateAllowed(
+                $data['transaction_date']
+                    ??now()->toDateString()
+            );
+
             $userId=$data['user_id']
                 ??auth()->id();
 
@@ -212,12 +230,25 @@ class AccountingService
                 ]);
             }
 
-            $this->validateAccounts(
-                $transaction->entries
-                    ->map(fn($entry)=>[
-                        'account_id'=>$entry->account_id,
-                    ])
-                    ->all()
+            $entryPayload=$transaction->entries
+                ->map(fn($entry)=>[
+                    'account_id'=>$entry->account_id,
+                    'debit'=>(float)$entry->debit,
+                    'credit'=>(float)$entry->credit,
+                ])
+                ->all();
+
+            $accounts=$this->validateAccounts(
+                $entryPayload
+            );
+
+            $this->assertTransactionDateAllowed(
+                $transaction->transaction_date->toDateString()
+            );
+
+            $this->assertCashBalancePolicy(
+                $entryPayload,
+                $accounts
             );
 
             $transaction->update([
@@ -382,7 +413,7 @@ class AccountingService
         return $normalized->all();
     }
 
-    private function validateAccounts(array $entries): void
+    private function validateAccounts(array $entries): Collection
     {
         $accountIds=collect($entries)
             ->pluck('account_id')
@@ -437,6 +468,102 @@ class AccountingService
                     ],
                 ]);
             }
+        }
+
+        return $accounts;
+    }
+
+    private function assertTransactionDateAllowed(string $date): void
+    {
+        $closedThrough=trim(
+            (string)setting(
+                'books_closed_through',
+                ''
+            )
+        );
+
+        if($closedThrough===''){
+            return;
+        }
+
+        $closed=Carbon::parse($closedThrough)->startOfDay();
+        $transactionDate=Carbon::parse($date)->startOfDay();
+
+        if($transactionDate->lte($closed)){
+            throw ValidationException::withMessages([
+                'transaction_date'=>[
+                    'Accounting is closed through '.$closed->toDateString().'. Choose a later transaction date.',
+                ],
+            ]);
+        }
+    }
+
+    private function assertCashBalancePolicy(
+        array $entries,
+        Collection $accounts
+    ): void{
+        $policy=strtolower(
+            trim(
+                (string)setting(
+                    'cash_balance_policy',
+                    'allow'
+                )
+            )
+        );
+
+        if(!in_array($policy,['warn','block'],true)){
+            return;
+        }
+
+        foreach($entries as $entry){
+            $account=$accounts->get(
+                $entry['account_id']
+            );
+
+            if(
+                !$account||
+                $account->type!=='asset'||
+                !in_array(
+                    $account->sub_type,
+                    ['cash','bank'],
+                    true
+                )
+            ){
+                continue;
+            }
+
+            $credit=(float)($entry['credit']??0);
+
+            if($credit<=0){
+                continue;
+            }
+
+            $projected=round(
+                $account->calculateBalance()
+                    +(float)($entry['debit']??0)
+                    -$credit,
+                2
+            );
+
+            if($projected>=0){
+                continue;
+            }
+
+            $message="Account {$account->code} would fall below zero ({$projected}).";
+
+            if($policy==='block'){
+                throw ValidationException::withMessages([
+                    'entries'=>[$message],
+                ]);
+            }
+
+            Log::warning(
+                'Cash balance guard: '.$message,
+                [
+                    'account_id'=>$account->id,
+                    'policy'=>$policy,
+                ]
+            );
         }
     }
 

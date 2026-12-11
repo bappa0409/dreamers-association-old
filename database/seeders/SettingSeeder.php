@@ -231,6 +231,28 @@ class SettingSeeder extends Seeder
                 'is_public'=>false,
             ],
             [
+                'key'=>'cash_balance_policy',
+                'value'=>'allow',
+                'type'=>'select',
+                'options'=>[
+                    'allow',
+                    'warn',
+                    'block',
+                ],
+                'group'=>'finance',
+                'description'=>'Cash/bank credit postings: allow, warn, or block negative balance',
+                'is_public'=>false,
+            ],
+            [
+                'key'=>'books_closed_through',
+                'value'=>'',
+                'type'=>'date',
+                'options'=>null,
+                'group'=>'finance',
+                'description'=>'Reject journals on or before this date (empty = no close)',
+                'is_public'=>false,
+            ],
+            [
                 'key'=>'rounding_mode',
                 'value'=>'nearest',
                 'type'=>'select',
