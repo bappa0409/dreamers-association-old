@@ -5,6 +5,7 @@ namespace Tests\Unit\Models;
 use Database\Factories\AccountFactory;
 use Database\Factories\TransactionEntryFactory;
 use Database\Factories\TransactionFactory;
+use Illuminate\Validation\ValidationException;
 use Tests\Support\FinanceTestCase;
 
 class TransactionTest extends FinanceTestCase
@@ -41,5 +42,74 @@ class TransactionTest extends FinanceTestCase
         ]);
 
         $this->assertCount(2, $transaction->entries);
+    }
+
+    public function test_posted_journal_rejects_a_rewrite_and_a_delete(): void
+    {
+        $transaction = TransactionFactory::new()->create([
+            'description' => 'Original',
+        ]);
+
+        try {
+            $transaction->update(['description' => 'Rewritten']);
+            $this->fail('A posted journal accepted a description change.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('transaction', $e->errors());
+        }
+
+        $this->assertSame('Original', $transaction->fresh()->description);
+
+        $this->expectException(ValidationException::class);
+        $transaction->delete();
+    }
+
+    public function test_posted_journal_still_accepts_reversal_metadata(): void
+    {
+        $transaction = TransactionFactory::new()->create();
+        $reversal = TransactionFactory::new()->create(['type' => 'journal_reversal']);
+
+        $transaction->update([
+            'reversal_transaction_id' => $reversal->id,
+            'reversed_by' => $transaction->created_by,
+            'reversed_at' => now(),
+            'cancel_reason' => 'Wrong account',
+        ]);
+
+        $this->assertSame($reversal->id, $transaction->fresh()->reversal_transaction_id);
+    }
+
+    public function test_draft_journal_can_still_be_edited(): void
+    {
+        $transaction = TransactionFactory::new()->draft()->create();
+
+        $transaction->update([
+            'description' => 'Still a draft',
+            'status' => 'posted',
+            'posted_at' => now(),
+        ]);
+
+        $this->assertSame('posted', $transaction->fresh()->status);
+    }
+
+    public function test_posted_ledger_line_cannot_be_rewritten_or_deleted(): void
+    {
+        $transaction = TransactionFactory::new()->create();
+        $account = AccountFactory::new()->cash()->create();
+        $entry = TransactionEntryFactory::new()->debit(100)->create([
+            'transaction_id' => $transaction->id,
+            'account_id' => $account->id,
+        ]);
+
+        try {
+            $entry->update(['debit' => 50]);
+            $this->fail('A posted ledger line accepted an amount change.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('entry', $e->errors());
+        }
+
+        $this->assertEquals(100, (float) $entry->fresh()->debit);
+
+        $this->expectException(ValidationException::class);
+        $entry->delete();
     }
 }

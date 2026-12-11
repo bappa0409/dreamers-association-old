@@ -200,6 +200,7 @@ class IncomeService
                     'receive_account_id',
                     'amount',
                     'income_date',
+                    'member_id',
                 ] as $field){
                     if(
                         array_key_exists($field,$data)&&
@@ -220,13 +221,19 @@ class IncomeService
             $update=[];
 
             foreach([
-                'member_id',
                 'reference',
                 'description',
             ] as $field){
                 if(array_key_exists($field,$data)){
                     $update[$field]=$data[$field];
                 }
+            }
+
+            if(
+                array_key_exists('member_id',$data)&&
+                !$income->finance_transaction_id
+            ){
+                $update['member_id']=$data['member_id'];
             }
 
             foreach([

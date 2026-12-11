@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 class Transaction extends Model
 {
@@ -43,6 +44,43 @@ class Transaction extends Model
             'posted_at'=>'datetime',
             'reversed_at'=>'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (Transaction $transaction) {
+            if ($transaction->getOriginal('status') !== 'posted') {
+                return;
+            }
+
+            $allowed = [
+                'reversal_transaction_id',
+                'reversed_by',
+                'reversed_at',
+                'cancel_reason',
+                'updated_at',
+            ];
+
+            $blocked = array_diff(array_keys($transaction->getDirty()), $allowed);
+
+            if ($blocked !== []) {
+                throw ValidationException::withMessages([
+                    'transaction' => [
+                        'A posted journal cannot be changed. Reverse it instead.',
+                    ],
+                ]);
+            }
+        });
+
+        static::deleting(function (Transaction $transaction) {
+            if ($transaction->status === 'posted') {
+                throw ValidationException::withMessages([
+                    'transaction' => [
+                        'A posted journal cannot be deleted. Reverse it instead.',
+                    ],
+                ]);
+            }
+        });
     }
 
     public function entries(): HasMany
