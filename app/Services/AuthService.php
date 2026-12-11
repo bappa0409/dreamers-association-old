@@ -30,7 +30,7 @@ class AuthService
             $this->activityLogService->log(
                 action: 'login_failed',
                 module: 'Auth',
-                description: 'Failed login attempt for "' . $login . '": ' .
+                description: 'Failed login attempt for ' . audit_redact_login($login) . ': ' .
                     collect($e->errors())->flatten()->first(),
             );
 

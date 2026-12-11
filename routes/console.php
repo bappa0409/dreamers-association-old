@@ -4,9 +4,6 @@ use App\Services\LoanService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-use App\Models\ActivityLog;
-
-
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
@@ -87,10 +84,7 @@ Schedule::call(function () {
     ->withoutOverlapping()
     ->onOneServer();
 
-Schedule::call(function () {
-    ActivityLog::where('created_at', '<', now()->subMonths(6))->delete();
-})
-    ->name('activity-log:prune')
+Schedule::command('activity-log:prune')
     ->monthly()
     ->withoutOverlapping()
     ->onOneServer();

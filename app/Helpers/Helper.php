@@ -54,6 +54,35 @@ if(!function_exists('app_date')){
     }
 }
 
+if(!function_exists('excel_export_cell')){
+    /**
+     * Neutralize spreadsheet formula injection when a cell is opened in Excel.
+     */
+    function excel_export_cell(mixed $value): mixed
+    {
+        if(!is_string($value)||$value===''){
+            return $value;
+        }
+
+        return preg_match('/^[=+\-@\t\r]/',$value)===1
+            ?"'".$value
+            :$value;
+    }
+}
+
+if(!function_exists('audit_redact_login')){
+    function audit_redact_login(?string $login): string
+    {
+        $login=trim((string)$login);
+
+        if($login===''){
+            return 'unknown';
+        }
+
+        return 'id:'.substr(hash('sha256',strtolower($login)),0,12);
+    }
+}
+
 if(!function_exists('app_datetime')){
     function app_datetime($date): ?string
     {

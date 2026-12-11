@@ -26,7 +26,16 @@ class GenericReportExport implements FromCollection,WithHeadings,WithEvents,With
 
     public function collection(): Collection
     {
-        return collect($this->rows);
+        return collect($this->rows)->map(function ($row) {
+            if(!is_array($row)){
+                return excel_export_cell($row);
+            }
+
+            return array_map(
+                fn($cell)=>excel_export_cell($cell),
+                $row
+            );
+        });
     }
 
     public function headings(): array

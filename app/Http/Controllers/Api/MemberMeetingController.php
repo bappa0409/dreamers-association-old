@@ -72,7 +72,7 @@ class MemberMeetingController extends Controller
             'attendees'=>fn($q)=>
                 $q->with([
                     'member:id,user_id,member_code,status',
-                    'member.user:id,name,email,mobile',
+                    'member.user:id,name',
                 ])->latest('id'),
 
             'decisions'=>fn($q)=>

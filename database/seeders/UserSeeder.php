@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Member;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -26,51 +25,47 @@ class UserSeeder extends Seeder
             return;
         }
 
-        DB::transaction(function () use ($systemAnalystRole) {
+        $email = (string) env('SEED_SYSTEM_ANALYST_EMAIL', 'admin@gmail.com');
+        $plainPassword = env('SEED_SYSTEM_ANALYST_PASSWORD');
 
-            /*
-            |--------------------------------------------------------------------------
-            | Create / Update User Account
-            |--------------------------------------------------------------------------
-            */
+        DB::transaction(function () use ($systemAnalystRole, $email, $plainPassword) {
+            $user = User::query()->where('email', $email)->first();
 
-            $user = User::updateOrCreate(
-                [
-                    'email' => 'admin@gmail.com',
-                ],
-                [
+            if (!$user) {
+                if (!is_string($plainPassword) || $plainPassword === '') {
+                    $this->command->warn(
+                        'SEED_SYSTEM_ANALYST_PASSWORD is not set; skipping System Analyst user creation.'
+                    );
+
+                    return;
+                }
+
+                $user = User::create([
                     'name' => 'System Analyst',
-                    'mobile' => '01928040976',
-                    'password' => Hash::make('admin@gmail.com'),
+                    'email' => $email,
+                    'mobile' => env('SEED_SYSTEM_ANALYST_MOBILE', '01928040976'),
+                    'password' => Hash::make($plainPassword),
                     'is_active' => true,
-
-                    /*
-                     * Temporary compatibility.
-                     *
-                     * Old code may still use users.role_id.
-                     * We will remove this later.
-                     */
                     'role_id' => $systemAnalystRole->id,
-                ]
-            );
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Assign System Analyst Role
-            |--------------------------------------------------------------------------
-            */
+                ]);
+            } else {
+                $user->update([
+                    'name' => $user->name ?: 'System Analyst',
+                    'is_active' => true,
+                    'role_id' => $systemAnalystRole->id,
+                ]);
+            }
 
             $user->roles()
                 ->syncWithoutDetaching([
                     $systemAnalystRole->id,
                 ]);
 
-                $user->forgetAuthorizationCache();
+            $user->forgetAuthorizationCache();
         });
 
         $this->command->info(
-            'System Analyst member account created successfully.'
+            'System Analyst account seed step finished (existing passwords were not changed).'
         );
     }
 }

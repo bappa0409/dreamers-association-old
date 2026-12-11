@@ -105,6 +105,11 @@ class DocumentController extends Controller
 
     public function update(Request $request,Document $document)
     {
+        abort_unless(
+            $this->canAccess($request,$document),
+            403
+        );
+
         $validated=$request->validate([
             'title'=>'sometimes|required|string|max:255',
             'category'=>'nullable|string|max:100',
@@ -145,8 +150,13 @@ class DocumentController extends Controller
         return $this->documentService->download($document);
     }
 
-    public function destroy(Document $document)
+    public function destroy(Request $request,Document $document)
     {
+        abort_unless(
+            $this->canAccess($request,$document),
+            403
+        );
+
         $this->documentService->delete($document);
 
         return response()->json([

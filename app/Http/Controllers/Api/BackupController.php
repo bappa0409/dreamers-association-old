@@ -66,9 +66,11 @@ class BackupController extends Controller
                 'data' => $backup->load('creator'),
             ]);
         } catch (Throwable $e) {
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Backup failed: ' . $e->getMessage(),
+                'message' => $this->backupErrorMessage('Backup failed.', $e),
             ], 500);
         }
     }
@@ -149,7 +151,7 @@ class BackupController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Import failed: ' . $e->getMessage()
+                'message' => $this->backupErrorMessage('Import failed.', $e),
             ], 500);
         } finally {
             if (Storage::disk('local')->exists($tempPath)) {
@@ -187,4 +189,13 @@ class BackupController extends Controller
         'message'=>'Backup deleted successfully.'
     ]);
 }
+
+    private function backupErrorMessage(string $prefix, Throwable $e): string
+    {
+        if (config('app.debug')) {
+            return trim($prefix.' '.$e->getMessage());
+        }
+
+        return $prefix;
+    }
 }
