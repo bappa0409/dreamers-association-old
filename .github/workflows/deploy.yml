@@ -1,0 +1,244 @@
+name: Test and cPanel deploy
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to run on the cPanel account
+        type: choice
+        options:
+          - deploy
+          - rollback
+        default: deploy
+
+concurrency:
+  group: cpanel-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name != 'workflow_dispatch' || inputs.action == 'deploy'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: bcmath, curl, gd, intl, mbstring, sqlite, xml, zip
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare the test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Install Node dependencies and build assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run tests
+        run: php artisan test
+
+      - name: Install production PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader --no-progress
+
+      - name: Pack the release
+        run: |
+          tar -czf release.tar.gz \
+            --exclude-vcs \
+            --exclude node_modules \
+            --exclude .env \
+            --exclude .env.* \
+            --exclude tests \
+            --exclude storage/logs \
+            --exclude storage/framework \
+            --exclude storage/app \
+            --exclude storage/pail \
+            --exclude public/hot \
+            --exclude public/storage \
+            --exclude .phpunit.cache \
+            --exclude .phpunit.result.cache \
+            --exclude 'database/*.sqlite' \
+            --exclude 'database/*.sqlite-journal' \
+            -C "${GITHUB_WORKSPACE}" .
+
+      - name: Upload the release
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpanel-release
+          path: release.tar.gz
+          retention-days: 5
+          if-no-files-found: error
+
+  deploy:
+    needs: test
+    if: >-
+      needs.test.result == 'success' && (
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CPANEL_DEPLOY_ENABLED == 'true')
+      )
+    runs-on: ubuntu-24.04
+    environment: production
+    env:
+      DEPLOY_PATH: ${{ vars.CPANEL_DEPLOY_PATH }}
+      HEALTHCHECK_URL: ${{ vars.CPANEL_HEALTHCHECK_URL }}
+      PUBLIC_CUTOVER: ${{ vars.CPANEL_PUBLIC_CUTOVER }}
+      SSH_PORT: ${{ vars.CPANEL_SSH_PORT }}
+      PHP_BIN: ${{ vars.CPANEL_PHP_BIN }}
+    steps:
+      - name: Download the release
+        uses: actions/download-artifact@v4
+        with:
+          name: cpanel-release
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.CPANEL_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CPANEL_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${DEPLOY_PATH}" || -z "${SSH_KEY}" || -z "${KNOWN_HOSTS}" ]]; then
+            echo "Set CPANEL_DEPLOY_PATH and the cPanel SSH secrets before deploying." >&2
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${SSH_KEY}" > ~/.ssh/cpanel
+          printf '%s\n' "${KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/cpanel ~/.ssh/known_hosts
+
+      - name: Upload and activate the release
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
+        run: |
+          set -euo pipefail
+          PORT="${SSH_PORT:-22}"
+          if [[ ! "${DEPLOY_PATH}" =~ ^/home[0-9]*/[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+$ || "${DEPLOY_PATH}" == *..* || "${DEPLOY_PATH}" == *public_html* ]]; then
+            echo "CPANEL_DEPLOY_PATH must be a directory under /home and must not be public_html." >&2
+            exit 1
+          fi
+          if [[ -z "${SSH_HOST}" || -z "${SSH_USER}" ]]; then
+            echo "Set CPANEL_SSH_HOST and CPANEL_SSH_USER." >&2
+            exit 1
+          fi
+          SHA="$(echo "${GITHUB_SHA}" | cut -c1-12)"
+          RELEASE_ID="$(date -u +%Y%m%d%H%M%S)-${SHA}"
+          echo "RELEASE_ID=${RELEASE_ID}" >> "${GITHUB_ENV}"
+          SSH=(ssh -i ~/.ssh/cpanel -o IdentitiesOnly=yes -o BatchMode=yes -p "${PORT}")
+          TARGET="${SSH_USER}@${SSH_HOST}"
+          "${SSH[@]}" "${TARGET}" "mkdir -p $(printf '%q' "${DEPLOY_PATH}")/releases/$(printf '%q' "${RELEASE_ID}")"
+          mkdir -p release
+          tar -xzf release.tar.gz -C release
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/cpanel -o IdentitiesOnly=yes -o BatchMode=yes -p ${PORT}" \
+            release/ "${TARGET}:${DEPLOY_PATH}/releases/${RELEASE_ID}/"
+          "${SSH[@]}" "${TARGET}" \
+            "DEPLOY_PATH=$(printf '%q' "${DEPLOY_PATH}") RELEASE_ID=$(printf '%q' "${RELEASE_ID}") PHP_BIN=$(printf '%q' "${PHP_BIN}") bash -s" \
+            < release/deploy/cpanel/activate.sh
+
+      - name: Check the public site and roll back on failure
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
+        run: |
+          set -euo pipefail
+          PORT="${SSH_PORT:-22}"
+          SSH=(ssh -i ~/.ssh/cpanel -o IdentitiesOnly=yes -o BatchMode=yes -p "${PORT}")
+          TARGET="${SSH_USER}@${SSH_HOST}"
+          if [[ "${PUBLIC_CUTOVER}" != "true" ]]; then
+            echo "Public cutover is off. public_html was not changed."
+            "${SSH[@]}" "${TARGET}" "DEPLOY_PATH=$(printf '%q' "${DEPLOY_PATH}") KEEP=5 bash -s" \
+              < <(tar -xOf release.tar.gz deploy/cpanel/prune.sh)
+            exit 0
+          fi
+          if [[ -z "${HEALTHCHECK_URL}" ]]; then
+            echo "Set CPANEL_HEALTHCHECK_URL before turning on CPANEL_PUBLIC_CUTOVER." >&2
+            exit 1
+          fi
+          URL="${HEALTHCHECK_URL%/}/deploy-release.txt?t=${RELEASE_ID}"
+          set +e
+          BODY="$(curl --fail --silent --show-error --max-time 20 "${URL}" | tr -d '\r\n[:space:]')"
+          CURL_STATUS=$?
+          set -e
+          if [[ "${CURL_STATUS}" -eq 0 && "${BODY}" == "${RELEASE_ID}" ]]; then
+            "${SSH[@]}" "${TARGET}" "DEPLOY_PATH=$(printf '%q' "${DEPLOY_PATH}") KEEP=5 bash -s" \
+              < <(tar -xOf release.tar.gz deploy/cpanel/prune.sh)
+            exit 0
+          fi
+          echo "Public health check returned '${BODY:-curl failed}', expected '${RELEASE_ID}'. Rolling back." >&2
+          "${SSH[@]}" "${TARGET}" "DEPLOY_PATH=$(printf '%q' "${DEPLOY_PATH}") bash -s" \
+            < <(tar -xOf release.tar.gz deploy/cpanel/rollback.sh)
+          exit 1
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
+    runs-on: ubuntu-24.04
+    environment: production
+    env:
+      DEPLOY_PATH: ${{ vars.CPANEL_DEPLOY_PATH }}
+      HEALTHCHECK_URL: ${{ vars.CPANEL_HEALTHCHECK_URL }}
+      PUBLIC_CUTOVER: ${{ vars.CPANEL_PUBLIC_CUTOVER }}
+      SSH_PORT: ${{ vars.CPANEL_SSH_PORT }}
+    steps:
+      - name: Checkout the rollback script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.CPANEL_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CPANEL_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${SSH_KEY}" > ~/.ssh/cpanel
+          printf '%s\n' "${KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/cpanel ~/.ssh/known_hosts
+
+      - name: Restore the previous release
+        env:
+          SSH_HOST: ${{ secrets.CPANEL_SSH_HOST }}
+          SSH_USER: ${{ secrets.CPANEL_SSH_USER }}
+        run: |
+          set -euo pipefail
+          PORT="${SSH_PORT:-22}"
+          SSH=(ssh -i ~/.ssh/cpanel -o IdentitiesOnly=yes -o BatchMode=yes -p "${PORT}")
+          TARGET="${SSH_USER}@${SSH_HOST}"
+          RESULT="$("${SSH[@]}" "${TARGET}" "DEPLOY_PATH=$(printf '%q' "${DEPLOY_PATH}") bash -s" < deploy/cpanel/rollback.sh)"
+          echo "${RESULT}"
+          if [[ "${PUBLIC_CUTOVER}" != "true" ]]; then
+            exit 0
+          fi
+          RELEASE_ID="$(printf '%s\n' "${RESULT}" | awk '/^ROLLED_BACK / { print $2 }' | tail -n 1)"
+          URL="${HEALTHCHECK_URL%/}/deploy-release.txt?t=${RELEASE_ID}"
+          set +e
+          BODY="$(curl --fail --silent --show-error --max-time 20 "${URL}" | tr -d '\r\n[:space:]')"
+          CURL_STATUS=$?
+          set -e
+          if [[ "${CURL_STATUS}" -ne 0 || "${BODY}" != "${RELEASE_ID}" ]]; then
+            echo "Rollback switched releases, but the public URL did not serve ${RELEASE_ID}." >&2
+            exit 1
+          fi
