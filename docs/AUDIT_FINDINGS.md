@@ -82,11 +82,11 @@ Sources cross-checked in code: money-movement review, schema review, authorizati
 - **Where:** `routes/console.php` schedule name `activity-log:prune` deletes every `ActivityLog` older than six months.
 - **Fix:** keep finance-module rows by default. Make retention configurable. Default for financial actions: do not delete.
 
-### F12 — MEDIUM — Backup import blocklist and no maintenance window
+### F12 — MEDIUM — Backup import blocklist is not a security boundary
 
-- **Where:** `BackupService::validateSqlFile()` rejects a short list of substrings (`drop database`, `grant all privileges`, …). Comments, split tokens, and other statements pass. `import()` runs `mysql < file` with no maintenance mode and no surrounding transaction (mysql client cannot wrap a full dump in one Laravel transaction).
-- **Route gate (present):** `BackupController::import` requires System Analyst and `backup_import_enabled`.
-- **Fix:** require an explicit confirmation flag, enable maintenance mode for the import, and take a safety backup first. Do not trust the substring list as a security boundary.
+- **Where:** `BackupService::validateSqlFile()` rejects a short list of substrings (`drop database`, `grant all privileges`, …). Comments, split tokens, and other statements pass. `import()` runs `mysql < file` with no maintenance mode.
+- **Already present:** `BackupController::import` requires System Analyst and `backup_import_enabled`, stores the upload on the local disk, and calls `BackupService::run('pre_import')` before import. A failed import returns `$e->getMessage()` to the client (line 152).
+- **Fix:** require an explicit confirmation flag and enable maintenance mode around the import. Keep the safety backup. Return a generic error to the client and log the detail. Do not trust the substring list.
 
 ### F13 — MEDIUM — UserSeeder resets a live super-admin password
 
@@ -150,6 +150,12 @@ Sources cross-checked in code: money-movement review, schema review, authorizati
 
 - Subsidiary rows (payments, dues, incomes, expenses, charges, teller, investments, land, assets) keep their row and lose the journal link if a `transactions` row is deleted. Combined with F4. Prefer `restrictOnDelete()` once posted journals cannot be deleted.
 
+### F25 — LOW — Member notice list assigns notice HTML to `innerHTML`
+
+- **Where:** `resources/views/member/notices.blade.php` `stripHtml()` sets `element.innerHTML` from notice `content`, then reads `textContent`.
+- **Impact:** A notice body with an event handler can run in the member browser while the text is being stripped. Display of the result is escaped later; the parse step is not.
+- **Fix:** strip tags without parsing them as HTML, or sanitize on save.
+
 ## Flows checked and left alone
 
 - Welfare disburse/reverse: transaction, row locks, idempotency keys, reversal swaps debit and credit. No cash check (F6).
@@ -158,7 +164,7 @@ Sources cross-checked in code: money-movement review, schema review, authorizati
 - Land sale/purchase and asset disposal: idempotency keys and status guards. No approval engine (owner decision, with F10).
 - Depreciation: per-asset period lock and idempotency key.
 - Member portal loans, welfare documents, nominees, feedback attachments, exit cancel, and due payment check `member_id`. Notification ids are scoped to the user.
-- Backup import route is System Analyst plus a settings flag.
+- Backup import route is System Analyst plus a settings flag, and the controller already creates a pre-import safety backup.
 - Money columns in migrations are `decimal`. No `float`/`double` money columns.
 
 ## Owner decisions still required
